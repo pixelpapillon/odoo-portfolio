@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- 颜色、边框和可读状态文字组成轻量列表标签。 -->
+    <t t-name="estate_desk.EstatePropertyStateField">
+        <!-- 状态值为空时保留单元格为空，状态位置与其他字段保持一致。 -->
+        <span t-if="label" class="o_estate_desk_state_field" t-att-class="'is-' + tone" t-esc="label"/>
+    </t>
+</templates>

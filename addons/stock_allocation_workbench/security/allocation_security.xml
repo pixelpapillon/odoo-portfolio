@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 角色组用于 ACL、记录规则和审批按钮。 -->
+    <record id="module_category_allocation" model="ir.module.category">
+        <field name="name">缺货分配</field>
+    </record>
+    <record id="group_allocation_planner" model="res.groups">
+        <field name="name">分配计划员</field>
+        <field name="category_id" ref="module_category_allocation"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_allocation_manager" model="res.groups">
+        <field name="name">分配审批人</field>
+        <field name="category_id" ref="module_category_allocation"/>
+        <field name="implied_ids" eval="[(4, ref('group_allocation_planner'))]"/>
+        <!-- 本机默认管理员可直接打开演示；其他成员经正常组配置。 -->
+        <field name="users" eval="[(4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- 计划员只看到自己负责的批次，子表沿关系取同一个负责人。 -->
+    <record id="allocation_batch_planner_rule" model="ir.rule">
+        <field name="name">计划员自己的分配批次</field>
+        <field name="model_id" ref="model_allocation_batch"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_planner'))]"/>
+    </record>
+    <record id="allocation_batch_manager_rule" model="ir.rule">
+        <field name="name">审批人查看全部分配批次</field>
+        <field name="model_id" ref="model_allocation_batch"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_manager'))]"/>
+    </record>
+    <record id="allocation_demand_planner_rule" model="ir.rule">
+        <field name="name">计划员自己的订单需求</field>
+        <field name="model_id" ref="model_allocation_demand"/>
+        <field name="domain_force">[('batch_id.owner_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_planner'))]"/>
+    </record>
+    <record id="allocation_demand_manager_rule" model="ir.rule">
+        <field name="name">审批人查看全部需求</field>
+        <field name="model_id" ref="model_allocation_demand"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_manager'))]"/>
+    </record>
+    <record id="allocation_plan_planner_rule" model="ir.rule">
+        <field name="name">计划员查看自己批次的方案</field>
+        <field name="model_id" ref="model_allocation_plan"/>
+        <field name="domain_force">[('batch_id.owner_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_planner'))]"/>
+    </record>
+    <record id="allocation_plan_manager_rule" model="ir.rule">
+        <field name="name">审批人查看全部方案</field>
+        <field name="model_id" ref="model_allocation_plan"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_manager'))]"/>
+    </record>
+    <record id="allocation_line_planner_rule" model="ir.rule">
+        <field name="name">计划员查看自己批次的方案快照</field>
+        <field name="model_id" ref="model_allocation_plan_line"/>
+        <field name="domain_force">[('plan_id.batch_id.owner_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_planner'))]"/>
+    </record>
+    <record id="allocation_line_manager_rule" model="ir.rule">
+        <field name="name">审批人查看全部方案快照</field>
+        <field name="model_id" ref="model_allocation_plan_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_allocation_manager'))]"/>
+    </record>
+</odoo>

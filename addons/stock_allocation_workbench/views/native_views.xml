@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 原生清单负责维护库存快照，独立 Owl 页面负责对比与审批。 -->
+    <record id="view_allocation_batch_list" model="ir.ui.view">
+        <field name="name">allocation.batch.list</field>
+        <field name="model">allocation.batch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="sku"/>
+                <field name="warehouse"/>
+                <field name="available_qty"/>
+                <field name="owner_id"/>
+                <field name="revision" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-info="state == 'open'"/>
+                <button name="action_open_workbench" type="object" icon="fa-bar-chart" string="进入工作台"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_allocation_batch_form" model="ir.ui.view">
+        <field name="name">allocation.batch.form</field>
+        <field name="model">allocation.batch</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open_workbench" type="object" string="进入分配工作台"
+                            class="oe_highlight" invisible="not id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="state == 'approved'" placeholder="例如 华东仓补货前分配"/></h1>
+                    </div>
+                    <group>
+                        <group string="库存快照">
+                            <field name="sku" readonly="state == 'approved'"/>
+                            <field name="warehouse" readonly="state == 'approved'"/>
+                            <field name="available_qty" readonly="state == 'approved'"/>
+                        </group>
+                        <group string="负责与审批">
+                            <!-- 界面收起无权限输入项，服务端还会核对真实角色。 -->
+                            <field name="owner_id" groups="stock_allocation_workbench.group_allocation_manager"
+                                   readonly="state == 'approved'"/>
+                            <field name="owner_id" groups="!stock_allocation_workbench.group_allocation_manager"
+                                   readonly="1"/>
+                            <field name="revision"/>
+                            <field name="approved_plan_id" invisible="state != 'approved'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="demand" string="订单需求">
+                            <!-- 在批次表单录入订单；保存时模型维护批次输入版本。 -->
+                            <field name="demand_ids" readonly="state == 'approved'">
+                                <list editable="bottom">
+                                    <field name="reference"/>
+                                    <field name="partner_id"/>
+                                    <field name="quantity"/>
+                                    <field name="ordered_at"/>
+                                    <field name="promised_date"/>
+                                    <field name="priority"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="history" string="方案履历">
+                            <field name="plan_ids" readonly="1">
+                                <list>
+                                    <field name="strategy"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="revision"/>
+                                    <field name="submitted_by"/>
+                                    <field name="approved_by"/>
+                                    <field name="approved_at"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_allocation_batch_search" model="ir.ui.view">
+        <field name="name">allocation.batch.search</field>
+        <field name="model">allocation.batch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="sku"/>
+                <field name="warehouse"/>
+                <filter name="mine" string="我负责的批次" domain="[('owner_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="规划中" domain="[('state', '=', 'open')]"/>
+                <filter name="approved" string="已采用" domain="[('state', '=', 'approved')]"/>
+                <group string="分组">
+                    <filter name="group_warehouse" string="库存来源" context="{'group_by': 'warehouse'}"/>
+                    <filter name="group_owner" string="负责人" context="{'group_by': 'owner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_allocation_batches" model="ir.actions.act_window">
+        <field name="name">缺货分配批次</field>
+        <field name="res_model">allocation.batch</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_allocation_batch_search"/>
+    </record>
+
+    <!-- 订单行也可以从 Owl 的比较表逐条打开，以核对来源数据。 -->
+    <record id="view_allocation_demand_list" model="ir.ui.view">
+        <field name="name">allocation.demand.list</field>
+        <field name="model">allocation.demand</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="reference"/>
+                <field name="batch_id"/>
+                <field name="partner_id"/>
+                <field name="quantity"/>
+                <field name="ordered_at"/>
+                <field name="promised_date"/>
+                <field name="priority"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_allocation_demand_form" model="ir.ui.view">
+        <field name="name">allocation.demand.form</field>
+        <field name="model">allocation.demand</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="batch_state" invisible="1"/>
+                        <field name="batch_id" readonly="id" domain="[('state', '=', 'open')]"/>
+                        <field name="reference" readonly="batch_state == 'approved'"/>
+                        <field name="partner_id" readonly="batch_state == 'approved'"/>
+                        <field name="quantity" readonly="batch_state == 'approved'"/>
+                        <field name="ordered_at" readonly="batch_state == 'approved'"/>
+                        <field name="promised_date" readonly="batch_state == 'approved'"/>
+                        <field name="priority" readonly="batch_state == 'approved'"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_allocation_demand_search" model="ir.ui.view">
+        <field name="name">allocation.demand.search</field>
+        <field name="model">allocation.demand</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="reference"/>
+                <field name="batch_id"/>
+                <field name="partner_id"/>
+                <filter name="promised_date" string="承诺日期" date="promised_date"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_allocation_demands" model="ir.actions.act_window">
+        <field name="name">订单需求</field>
+        <field name="res_model">allocation.demand</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_allocation_demand_search"/>
+    </record>
+
+    <!-- 方案快照只用于查看与审批，用户不能在表单直接编辑状态。 -->
+    <record id="view_allocation_plan_list" model="ir.ui.view">
+        <field name="name">allocation.plan.list</field>
+        <field name="model">allocation.plan</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="batch_id"/>
+                <field name="strategy"/>
+                <field name="revision"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-info="state == 'submitted'" decoration-muted="state == 'superseded'"/>
+                <field name="submitted_by"/>
+                <field name="approved_by"/>
+                <field name="approved_at"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_allocation_plan_form" model="ir.ui.view">
+        <field name="name">allocation.plan.form</field>
+        <field name="model">allocation.plan</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_approve" type="object" string="采用该方案" class="oe_highlight"
+                            groups="stock_allocation_workbench.group_allocation_manager"
+                            invisible="state != 'submitted' or revision != batch_revision"
+                            confirm="采用后将冻结批次输入与审批履历。确认继续？"/>
+                    <field name="state" widget="statusbar" statusbar_visible="submitted,approved"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="提交信息">
+                            <field name="batch_id"/>
+                            <field name="strategy"/>
+                            <field name="revision"/>
+                            <field name="batch_revision" invisible="revision == batch_revision"/>
+                            <field name="algorithm_version"/>
+                            <field name="submitted_by"/>
+                            <field name="create_date"/>
+                            <field name="reason"/>
+                        </group>
+                        <group string="审批信息">
+                            <field name="approved_by"/>
+                            <field name="approved_at"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="1">
+                        <list>
+                            <field name="rank"/>
+                            <field name="reference"/>
+                            <field name="partner_name"/>
+                            <field name="promised_date"/>
+                            <field name="quantity"/>
+                            <field name="allocated_qty"/>
+                            <field name="shortage"/>
+                            <field name="remaining_qty"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_allocation_plan_search" model="ir.ui.view">
+        <field name="name">allocation.plan.search</field>
+        <field name="model">allocation.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="batch_id"/>
+                <field name="submitted_by"/>
+                <filter name="pending" string="待审批" domain="[('state', '=', 'submitted')]"/>
+                <filter name="approved" string="已采用" domain="[('state', '=', 'approved')]"/>
+                <filter name="superseded" string="已被替代" domain="[('state', '=', 'superseded')]"/>
+                <group string="分组">
+                    <filter name="group_strategy" string="选定策略" context="{'group_by': 'strategy'}"/>
+                    <filter name="group_state" string="状态" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_allocation_plans" model="ir.actions.act_window">
+        <field name="name">分配方案履历</field>
+        <field name="res_model">allocation.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_allocation_plan_search"/>
+    </record>
+
+    <!-- 菜单最后引用本文件前面定义的三个窗口动作。 -->
+    <menuitem id="menu_allocation_root" name="缺货分配" sequence="36"
+              groups="stock_allocation_workbench.group_allocation_planner"/>
+    <menuitem id="menu_allocation_batches" name="分配批次" parent="menu_allocation_root"
+              action="action_allocation_batches" sequence="10"/>
+    <menuitem id="menu_allocation_demands" name="订单需求" parent="menu_allocation_root"
+              action="action_allocation_demands" sequence="20"/>
+    <menuitem id="menu_allocation_plans" name="方案履历" parent="menu_allocation_root"
+              action="action_allocation_plans" sequence="30"/>
+</odoo>

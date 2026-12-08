@@ -1,0 +1,231 @@
+// 在 Web 客户端的原生导航中限定工作台的背景、文字和交互样式。
+.o_estate_desk {
+    --estate-ink: #233c49; // 主要内容用深蓝灰。
+    --estate-muted: #536a75; // 层级较低的说明保留可读对比。
+    --estate-paper: #fff; // 卡片与日程保留接近 Odoo 原生表单的面板色。
+    --estate-canvas: #eef4f5; // 后台内容区用清淡蓝绿衬托日程。
+    --estate-line: #cbd8dc; // 日期行和卡片轮廓共用细分隔线。
+    --estate-teal: #236960; // 用于未来带看的时间线和焦点。
+    --estate-rust: #9a4530; // 显著标记过期预约。
+    --estate-blue: #355b80; // 给待确认报价独立的识别色。
+
+    background: var(--estate-canvas); // 根区域可在有滚动时延续背景。
+    color: var(--estate-ink); // 工作台正文用统一墨色。
+
+    .o_estate_desk_content {
+        max-width: 72rem; // 控制日程行长度，大屏留出阅读边距。
+        margin-inline: auto; // 把业务工作区放在内容栏中央。
+        padding: clamp(1rem, 3vw, 2.5rem); // 小屏和大屏使用相称的留白。
+    }
+
+    .o_estate_desk_header {
+        display: flex; // 操作与标题共用一行，布局能响应窄屏。
+        flex-wrap: wrap; // 高缩放时刷新按钮可以自然换行。
+        align-items: flex-start; // 标题第一行与按钮顶部对齐。
+        justify-content: space-between; // 刷新位于标题右侧的操作区。
+        gap: .75rem; // 换行和同一行都留有按钮间距。
+        margin-bottom: 1rem; // 让反馈与页头保持边界。
+    }
+
+    .o_estate_desk_title {
+        font-size: clamp(1.6rem, 2.5vw, 2.15rem); // 标题建立一层醒目的信息层级。
+        font-weight: 700; // 用字重让中文标题清晰可扫读。
+        line-height: 1.2; // 两行时仍保留正常可读行高。
+        margin: 0 0 .375rem; // 标题与负责范围紧密相邻。
+    }
+
+    .o_estate_desk_subtitle,
+    .o_estate_desk_updated {
+        color: var(--estate-muted); // 辅助说明用次级文字颜色。
+        margin: 0; // 纵向间距在各自容器统一管理。
+    }
+
+    .o_estate_desk_refresh {
+        background: var(--estate-paper); // 保留 Bootstrap 按钮尺寸，在背景上更易见。
+        color: var(--estate-ink); // 按钮标签与标题文字一致。
+        min-height: 2.625rem; // 窄屏用手点击仍有足够面积。
+    }
+
+    .o_estate_desk_updated {
+        font-size: .8125rem; // 更新时间是计数的辅助上下文。
+        margin-bottom: .75rem; // 将时间戳和三张卡分开。
+    }
+
+    .o_estate_desk_queues {
+        display: grid; // 让三张待办卡彼此等宽。
+        grid-template-columns: repeat(3, minmax(0, 1fr)); // 长标签可换行，格子保持平衡。
+        gap: .875rem; // 清楚区分三种业务条件。
+        margin-bottom: 1.625rem; // 将概览与下方日程分为两块。
+    }
+
+    .o_estate_desk_queue {
+        --queue-accent: var(--estate-teal); // 待带看用默认日程色。
+        position: relative; // 箭头和分类标记相对于当前卡显示。
+        display: flex; // 队列名、数值和范围在垂直方向阅读。
+        flex-direction: column; // 保持数值居中在标签和说明之间。
+        align-items: flex-start; // 三张卡并排时文字左边缘对齐。
+        gap: .4rem; // 数字、名称和队列条件之间留呼吸空间。
+        padding: 1rem 2.5rem 1rem 1.05rem; // 右侧让出箭头和焦点提示的空间。
+        border: 1px solid var(--estate-line); // 数量为零时卡依然是可见的操作入口。
+        border-inline-start: .25rem solid var(--queue-accent); // 各队列用左侧细线识别。
+        border-radius: .6rem; // 用统一圆角让整张卡看起来是一个控件。
+        background: var(--estate-paper); // 框出可点击区域。
+        color: var(--estate-ink); // 给不带类别颜色的标签提供统一文本颜色。
+        text-align: start; // 跟随语言书写方向。
+        overflow-wrap: anywhere; // 放大比例下也允许长文本换行。
+
+        &.is-overdue { --queue-accent: var(--estate-rust); } // 逾期强调色。
+        &.is-offer { --queue-accent: var(--estate-blue); } // 报价强调色。
+        &:hover { background: #f8fbfc; } // 浅底色提示整张卡可点击。
+    }
+
+    .o_estate_desk_queue_label {
+        font-weight: 680; // 队列标签比范围说明明显。
+    }
+
+    .o_estate_desk_queue_count {
+        color: var(--queue-accent); // 同一标记色对应当前类别的数值。
+        font-size: clamp(1.85rem, 4vw, 2.65rem); // 数量可快速比较。
+        font-variant-numeric: tabular-nums; // 多次刷新时数字宽度稳定。
+        line-height: 1.15; // 不给大数字额外拉开卡片高度。
+    }
+
+    .o_estate_desk_queue_detail {
+        color: var(--estate-muted); // 说明解释统计口径。
+        font-size: .875rem; // 统计口径仍保持可读字号。
+    }
+
+    .o_estate_desk_queue_arrow {
+        position: absolute; // 箭头不打断文字的阅读顺序。
+        inset-inline-end: 1rem; // 在卡片尾端表示可深入。
+        inset-block-start: 1.125rem; // 和首行标签的视觉中心对齐。
+        color: var(--queue-accent); // 与当前队列的分类标记呼应。
+    }
+
+    .o_estate_desk_agenda {
+        border: 1px solid var(--estate-line); // 日程整体使用静态面板轮廓。
+        border-radius: .6rem; // 对齐上方业务卡片的轮廓。
+        background: var(--estate-paper); // 预约面板作为一个阅读面。
+    }
+
+    .o_estate_desk_agenda_header {
+        padding: 1rem 1.125rem; // 与行内内容处于同一对齐系统。
+
+        h2 {
+            font-size: 1.125rem; // 日程是同一页的下级章节。
+            font-weight: 700; // 与预约行内名称区分层级。
+            margin: 0; // 标题高度由面板内边距控制。
+        }
+    }
+
+    .o_estate_desk_agenda_list {
+        padding: 0; // 自定义日期列和缩进。
+        margin: 0; // 保持日期行边界紧贴面板。
+        list-style: none; // 保留列表语义，视觉规则由日期线提供。
+
+        li {
+            border-top: 1px solid var(--estate-line); // 行之间可明确辨认。
+        }
+    }
+
+    .o_estate_desk_visit {
+        display: grid; // 日期、房源和箭头在大屏按列对齐。
+        grid-template-columns: minmax(8rem, 13.25rem) minmax(0, 1fr) 1rem; // 日期可读，名称占余下宽度。
+        align-items: center; // 日期较短时与两行摘要对齐。
+        gap: .875rem; // 使日期与标题之间的边界容易辨认。
+        width: 100%; // 任意行位置都可点开详情。
+        border: 0; // 分隔线由外层列表项负责。
+        padding: .85rem 1.125rem; // 点按面积覆盖足够的上下空间。
+        color: var(--estate-ink); // 保留行的高对比文本。
+        background: transparent; // 以整张面板为底，hover 再突出行。
+        text-align: start; // 适配阅读方向。
+        overflow-wrap: anywhere; // 长的房源或预约名称可以换行。
+
+        &:hover { background: #f3f9f9; } // 停留时突出当前预约。
+
+        i { color: var(--estate-teal); } // 与日期线使用同一引导色。
+    }
+
+    .o_estate_desk_visit_time {
+        border-inline-start: 2px solid #91b9b1; // 每行起始时间有清晰的日程标尺。
+        padding-inline-start: .65rem; // 时间文字离开细线。
+        color: var(--estate-teal); // 时刻采用工作台的日程色。
+        font-variant-numeric: tabular-nums; // 日期与时分适合快速纵向比较。
+    }
+
+    .o_estate_desk_visit_content {
+        display: grid; // 预约名优先，再显示对应房源名。
+        gap: .125rem; // 支持事件和房源名称成组阅读。
+
+        span { color: var(--estate-muted); } // 房源副标题保持可读层级。
+    }
+
+    .o_estate_desk_empty,
+    .o_estate_desk_loading {
+        margin: 0; // 初次加载和空状态共享紧凑排布。
+        padding: 1.1rem 1.125rem; // 辅助说明沿用日程行边距。
+        color: var(--estate-muted); // 说明保持次级层级。
+    }
+
+    .o_estate_desk_loading {
+        display: flex; // 转圈和文本组成一个状态说明。
+        align-items: center; // 转圈与状态文字垂直居中。
+        gap: .625rem; // 将视觉符号与文字分开。
+        border: 1px solid var(--estate-line); // 反馈面板有稳定边界。
+        border-radius: .6rem; // 与完成后的数据面板保持同样轮廓。
+        background: var(--estate-paper); // 初始状态仍明显可见。
+    }
+
+    .o_estate_desk_error {
+        display: flex; // 把重试按钮放在失败信息旁。
+        flex-wrap: wrap; // 文本和操作在手机上可以换行。
+        align-items: center; // 重试和失败摘要对齐。
+        justify-content: space-between; // 让操作自然位于异常区域尾部。
+        gap: .625rem; // 换行后按钮不会贴着文字。
+        padding: .85rem 1rem; // 使异常提示成为清楚的独立控件组。
+        margin-bottom: 1rem; // 与保留的旧数据分开。
+        background: #fff3ee; // 暖色提醒用户这次请求失败。
+        color: #7c3627; // 错误区域保持足够的文本对比度。
+        border: 1px solid #e4b7ab; // 用边线补充告警背景的轮廓。
+        border-radius: .6rem; // 异常与其他数据面板保持一致。
+
+        p { margin: .25rem 0 0; } // 让标题与处理方式成为一组。
+    }
+
+    button:focus-visible {
+        outline: 2px solid var(--estate-teal); // 键盘用户可以明确定位当前操作。
+        outline-offset: 2px; // 让焦点线与按钮边框之间留出空隙。
+    }
+
+    @media (max-width: 650px) {
+        .o_estate_desk_queues {
+            grid-template-columns: 1fr; // 手机竖屏按一列读完整的队列条件。
+        }
+
+        .o_estate_desk_visit {
+            grid-template-columns: minmax(0, 1fr) 1rem; // 窄屏将日期移到预约名称上方。
+            row-gap: .3rem; // 两行内容在紧凑设备也可分别阅读。
+
+            i { grid-area: 1 / 2 / span 2; } // 箭头仍在整行操作的尾部。
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .spinner-border { animation: none; } // 用同一条可读加载文字传达进度。
+    }
+}
+
+// 房源状态字段可出现在原生列表中，样式放在工作台容器之外。
+.o_estate_desk_state_field {
+    display: inline-block; // 只占状态文字所需空间。
+    padding: .125rem .5rem; // 给中文字和标签轮廓之间留空。
+    border-radius: .9rem; // 形成紧凑易读的状态形状。
+    background: #edf2f4; // 草稿的中性色。
+    color: #3b5561; // 保持文字与背景的可读对比。
+    font-weight: 620; // 状态可扫读，同时保留列表其他列的层次。
+    white-space: nowrap; // 列宽变化时保持单一状态标签。
+
+    &.is-pending { background: #fff0da; color: #744510; } // 已挂牌房源。
+    &.is-progress { background: #dff2eb; color: #275e50; } // 已接受报价。
+    &.is-closed { background: #e7ecf5; color: #3b5277; } // 已完成或关闭的房源。
+}

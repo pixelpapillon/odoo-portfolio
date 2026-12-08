@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- 表格只负责展示与解释。试算和权限判断由后端负责。 -->
+    <t t-name="stock_allocation_workbench.AllocationComparison">
+        <div t-if="visibleRows.length" class="o_allocation_table_scroll" tabindex="0" role="region" aria-label="两种分货方案的逐单对比">
+            <table class="o_allocation_compare">
+                <thead>
+                    <tr>
+                        <th scope="col" class="o_allocation_order_col">订单 / 客户</th>
+                        <th scope="col">承诺交期</th>
+                        <th scope="col" class="o_allocation_num">需求</th>
+                        <th scope="col" class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'fifo'}">先下单先分</th>
+                        <th scope="col" class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'due'}">交期优先</th>
+                        <th scope="col" class="o_allocation_num o_allocation_delta_col">交期方案增减</th>
+                        <th scope="col" class="o_allocation_num">所选方案欠货</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="visibleRows" t-as="row" t-key="row.id">
+                        <tr t-att-data-demand-id="row.id">
+                            <th scope="row" class="o_allocation_order_col">
+                                <!-- 展开键和明细表单入口分开，避免一个按钮承担两个动作。 -->
+                                <button type="button" class="o_allocation_explain_toggle" t-att-data-expand-demand="row.id"
+                                        t-att-aria-expanded="state.expandedRow === row.id ? 'true' : 'false'"
+                                        t-on-click="() => this.toggleRow(row.id)">
+                                    <i class="fa" t-att-class="state.expandedRow === row.id ? 'fa-chevron-down' : 'fa-chevron-right'" aria-hidden="true"/>
+                                    <span t-out="row.reference"/>
+                                </button>
+                                <span t-if="row.partner" class="o_allocation_partner" t-out="row.partner"/>
+                            </th>
+                            <td><time t-att-datetime="row.promised_date" t-out="row.promised_date"/></td>
+                            <td class="o_allocation_num" t-out="formatQty(row.quantity)"/>
+                            <td class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'fifo'}" t-out="formatQty(row.fifo)"/>
+                            <td class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'due'}" t-out="formatQty(row.due)"/>
+                            <!-- 正负符号提供独立于颜色的比较线索。 -->
+                            <td class="o_allocation_num o_allocation_delta_col" t-att-class="{'is-gain': row.delta > 0, 'is-loss': row.delta &lt; 0}" t-out="formatDelta(row.delta)"/>
+                            <td class="o_allocation_num" t-out="formatQty(rowShortage(row, props.strategy))"/>
+                        </tr>
+                        <tr t-if="state.expandedRow === row.id" class="o_allocation_explanation_row">
+                            <td colspan="7">
+                                <div class="o_allocation_explanation">
+                                    <div class="o_allocation_explanation_head">
+                                        <strong>订单 <t t-out="row.reference"/> · 分货依据</strong>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => props.onOpenOrder(row.id)">查看订单</button>
+                                    </div>
+                                    <p t-if="row.ordered_at or row.priority !== undefined" class="o_allocation_muted">
+                                        <t t-if="row.ordered_at">下单 <t t-out="row.ordered_at"/>　</t>
+                                        <t t-if="row.priority !== undefined">业务优先级 <t t-out="row.priority"/></t>
+                                    </p>
+                                    <div class="o_allocation_rule_grid">
+                                        <div>
+                                            <strong>先下单先分 · 第 <t t-out="row.fifo_rank"/> 位</strong>
+                                            <p t-out="strategies.fifo.rule"/>
+                                            <p>轮到它时有 <b t-out="formatQty(row.fifo_remaining + row.fifo)"/> 件，分到 <b t-out="formatQty(row.fifo)"/> 件，随后剩 <b t-out="formatQty(row.fifo_remaining)"/> 件。</p>
+                                        </div>
+                                        <div>
+                                            <strong>交期优先 · 第 <t t-out="row.due_rank"/> 位</strong>
+                                            <p t-out="strategies.due.rule"/>
+                                            <p>轮到它时有 <b t-out="formatQty(row.due_remaining + row.due)"/> 件，分到 <b t-out="formatQty(row.due)"/> 件，随后剩 <b t-out="formatQty(row.due_remaining)"/> 件。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+        </div>
+        <p t-elif="props.changedOnly" class="o_allocation_empty">两种策略给每笔订单分配的数量都相同。</p>
+        <p t-else="" class="o_allocation_empty">此批次还没有订单需求。请在「分配批次」中录入需求，再重新试算。</p>
+    </t>
+
+    <t t-name="stock_allocation_workbench.Workbench">
+        <section class="o_allocation_workbench h-100 overflow-auto" aria-label="缺货分配工作台">
+            <div class="o_allocation_wrap">
+                <header class="o_allocation_header">
+                    <div>
+                        <h1>缺货分配工作台</h1>
+                        <p t-if="state.snapshot" class="o_allocation_identity">
+                            <span t-out="state.snapshot.batch.warehouse"/>
+                            <span aria-hidden="true">·</span>
+                            <code t-out="state.snapshot.batch.sku"/>
+                            <span class="o_allocation_revision" t-att-class="{'is-approved': state.snapshot.batch.state === 'approved'}">
+                                <t t-if="state.snapshot.batch.state === 'approved'">已批准</t>
+                                <t t-else="">待分配</t>
+                                <span aria-hidden="true">·</span> 输入版本 <t t-out="state.snapshot.batch.revision"/>
+                            </span>
+                        </p>
+                    </div>
+                    <div class="o_allocation_controls">
+                        <label t-if="state.batches.length">
+                            <span>分配批次</span>
+                            <select class="form-select" aria-label="分配批次" t-att-disabled="busy" t-on-change="selectBatch">
+                                <option t-foreach="state.batches" t-as="batch" t-key="batch.id" t-att-value="batch.id"
+                                        t-att-selected="batch.id === state.batchId" t-out="batch.name"/>
+                            </select>
+                        </label>
+                        <button t-if="state.batchId" type="button" class="btn btn-outline-secondary" t-att-disabled="busy" t-on-click="refresh">
+                            <i class="fa fa-refresh" aria-hidden="true"/>
+                            <t t-if="state.loadingPreview">试算中</t>
+                            <t t-else="">重新试算</t>
+                        </button>
+                    </div>
+                </header>
+
+                <div t-if="state.batchError" class="o_allocation_feedback is-error" role="alert">
+                    <span t-out="state.batchError"/>
+                    <button type="button" class="btn btn-outline-danger" t-on-click="loadBatches">重新加载批次</button>
+                </div>
+                <div t-if="state.previewError or state.writeError" class="o_allocation_feedback is-error" role="alert">
+                    <div>
+                        <strong t-out="state.previewError || state.writeError"/>
+                        <p t-if="state.snapshot and state.requiresRefresh">当前保留上次试算。请重新试算并核对结果，再提交或批准。</p>
+                    </div>
+                    <button type="button" class="btn btn-outline-danger" t-att-disabled="busy" t-on-click="refresh">重试</button>
+                </div>
+                <p t-if="state.notice" class="o_allocation_feedback is-success" role="status" t-out="state.notice"/>
+                <p t-if="state.loadingBatches or (state.loadingPreview and !state.snapshot)" class="o_allocation_empty" role="status">正在加载分配数据…</p>
+                <p t-if="!state.batchId and !state.loadingBatches and !state.batchError" class="o_allocation_empty">暂无可访问的批次。请从「分配批次」创建或打开一个批次。</p>
+
+                <t t-if="state.snapshot">
+                    <div class="o_allocation_supply" role="group" aria-label="本批次需求与供给">
+                        <div class="o_allocation_supply_values">
+                            <div><span>需求</span><strong t-out="formatQty(state.snapshot.totals.demand)"/><small>件</small></div>
+                            <div><span>可分配</span><strong t-out="formatQty(state.snapshot.batch.available_qty)"/><small>件</small></div>
+                            <div class="is-loss"><span>缺口</span><strong t-out="formatQty(state.snapshot.totals.shortage)"/><small>件</small></div>
+                        </div>
+                        <!-- 条形宽度是分到 / 需求，数字标签也显示实际数量。 -->
+                        <div class="o_allocation_supply_bar" t-att-class="{'is-zero': !state.snapshot.totals.demand}" aria-hidden="true">
+                            <span t-att-style="'width: ' + capacityShare + '%'"/>
+                        </div>
+                        <p class="o_allocation_supply_label">
+                            两种方案均分配 <strong t-out="formatQty(state.snapshot.totals.allocated)"/> 件
+                            <span t-if="state.loadingPreview" role="status"> · 正在重新试算</span>
+                        </p>
+                    </div>
+
+                    <section class="o_allocation_panel" aria-label="分配策略对比">
+                        <header class="o_allocation_panel_head">
+                            <div>
+                                <h2>分配策略对比</h2>
+                                <p class="o_allocation_muted">点击订单号，查看排序和分货依据。</p>
+                            </div>
+                            <label class="o_allocation_filter">
+                                <input type="checkbox" class="form-check-input" t-model="state.changedOnly"/>
+                                <span>只看有变化的订单</span>
+                                <span class="o_allocation_filter_count" t-out="changedCount"/>
+                            </label>
+                        </header>
+                        <!-- 点击选择准备提交的策略，两种试算始终保留在表格中。 -->
+                        <div class="o_allocation_strategies" role="group" aria-label="选择申请审批的方案">
+                            <button type="button" data-strategy="fifo" t-att-aria-pressed="state.strategy === 'fifo' ? 'true' : 'false'"
+                                    t-att-disabled="state.writing" t-on-click="() => this.setStrategy('fifo')">
+                                <span><strong>先下单先分</strong><small>完整满足</small></span>
+                                <span class="o_allocation_ratio"><b t-out="state.snapshot.totals.fifo_complete"/> / <t t-out="state.snapshot.rows.length"/></span>
+                            </button>
+                            <button type="button" data-strategy="due" t-att-aria-pressed="state.strategy === 'due' ? 'true' : 'false'"
+                                    t-att-disabled="state.writing" t-on-click="() => this.setStrategy('due')">
+                                <span><strong>交期优先</strong><small>完整满足</small></span>
+                                <span class="o_allocation_ratio"><b t-out="state.snapshot.totals.due_complete"/> / <t t-out="state.snapshot.rows.length"/></span>
+                            </button>
+                        </div>
+                        <AllocationComparison rows="state.snapshot.rows" strategy="state.strategy"
+                                              changedOnly="state.changedOnly" onOpenOrder.bind="openOrder"/>
+                    </section>
+
+                    <section t-if="state.snapshot.batch.state === 'open' and state.snapshot.rows.length" class="o_allocation_panel o_allocation_review" aria-label="申请方案审批">
+                        <div>
+                            <h2>申请审批</h2>
+                            <p>已选择 <strong t-out="strategies[state.strategy].label"/> · 输入版本 <t t-out="state.snapshot.batch.revision"/></p>
+                            <p t-if="biggestLoss" class="is-loss">
+                                与先下单先分相比，订单 <strong t-out="biggestLoss.reference"/> 少分 <strong t-out="formatQty(-biggestLoss.delta)"/> 件。
+                            </p>
+                        </div>
+                        <form t-on-submit.prevent="submitPlan">
+                            <label>
+                                <span>审批理由</span>
+                                <textarea class="form-control" rows="2" required="required" t-model="state.reason"
+                                          t-att-disabled="state.writing" placeholder="例如，先兑现最早到期的订单，并通知受影响客户。"/>
+                            </label>
+                            <button type="submit" class="btn o_allocation_primary" t-att-disabled="busy || state.requiresRefresh || !state.reason.trim()">
+                                <t t-if="state.writing">处理中</t>
+                                <t t-else="">申请审批</t>
+                            </button>
+                        </form>
+                    </section>
+
+                    <section class="o_allocation_panel o_allocation_history" aria-label="方案记录">
+                        <header class="o_allocation_panel_head"><h2>方案记录</h2></header>
+                        <ul t-if="state.snapshot.plans.length" class="o_allocation_plans" role="list">
+                            <li t-foreach="state.snapshot.plans" t-as="plan" t-key="plan.id" t-att-data-plan-id="plan.id">
+                                <div>
+                                    <div class="o_allocation_plan_title">
+                                        <strong t-out="strategies[plan.strategy]?.label || plan.strategy"/>
+                                        <span class="o_allocation_plan_status" t-att-class="'is-' + plan.state" t-out="planStates[plan.state] || plan.state"/>
+                                        <span class="o_allocation_muted">输入版本 <t t-out="plan.revision"/></span>
+                                    </div>
+                                    <p t-if="plan.reason" class="o_allocation_reason" t-out="plan.reason"/>
+                                    <p t-if="plan.submitted_by or plan.approved_by" class="o_allocation_muted">
+                                        <t t-if="plan.submitted_by">申请 <t t-out="plan.submitted_by"/> <t t-out="formatPlanTime(plan.submitted_at)"/></t>
+                                        <t t-if="plan.approved_by">　批准 <t t-out="plan.approved_by"/> <t t-out="formatPlanTime(plan.approved_at)"/></t>
+                                    </p>
+                                    <p t-if="plan.state === 'submitted' and plan.revision !== state.snapshot.batch.revision" class="is-loss">
+                                        批次输入已有变化。请按当前版本重新试算并提交。
+                                    </p>
+                                </div>
+                                <div class="o_allocation_plan_actions">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openPlan(plan.id)">查看快照</button>
+                                    <button t-if="canApprove(plan)" type="button" class="btn btn-sm o_allocation_primary"
+                                            t-att-disabled="busy || state.requiresRefresh" t-on-click="() => this.approvePlan(plan)">批准方案</button>
+                                </div>
+                            </li>
+                        </ul>
+                        <p t-else="" class="o_allocation_empty">此批次还没有提交过方案。</p>
+                    </section>
+                </t>
+            </div>
+        </section>
+    </t>
+</templates>

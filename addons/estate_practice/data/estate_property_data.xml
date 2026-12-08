@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 保留第一个练习的外部 ID；升级时不会覆盖学习者已修改的值。 -->
+    <data noupdate="1">
+        <!-- 提供三个可拖动的字典选项，保留经理日后改过的顺序。 -->
+        <record id="property_type_apartment" model="estate.property.type">
+            <field name="name">公寓</field> <!-- 列表中首先显示的房产类型。 -->
+            <field name="sequence" eval="10"/> <!-- 为后续插入或手动重排保留间隔。 -->
+        </record>
+        <record id="property_type_house" model="estate.property.type">
+            <field name="name">住宅</field> <!-- 房产表单可选择这个已有字典值。 -->
+            <field name="sequence" eval="20"/> <!-- 住宅默认排在公寓之后。 -->
+        </record>
+        <record id="property_type_suite" model="estate.property.type">
+            <field name="name">商用套间</field> <!-- 独立演示第三个可拖动选项。 -->
+            <field name="sequence" eval="30"/> <!-- 商用套间默认排在第三位。 -->
+        </record>
+        <record id="property_demo_01" model="estate.property">
+            <field name="name">滨江别墅 02</field> <!-- 新装练习库的房产示例名称。 -->
+            <field name="expected_price">880000</field> <!-- 作为练习价格筛选的可识别值。 -->
+            <field name="bedrooms">4</field> <!-- 演示整数字段可以通过 XML 载入。 -->
+            <field name="facades">3</field> <!-- 覆盖本条记录的默认朝向面数。 -->
+            <field name="garden_orientation">south</field> <!-- 保存 Selection 的稳定技术值 south。 -->
+            <!-- 新装库的这条样例由默认管理员负责，旧库原有归属照常保留。 -->
+            <field name="agent_id" ref="base.user_admin"/> <!-- 默认管理员角色具备访问样例的权限。 -->
+        </record>
+    </data>
+</odoo>

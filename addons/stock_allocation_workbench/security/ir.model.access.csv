@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_allocation_batch_planner,allocation.batch planner,model_allocation_batch,group_allocation_planner,1,1,1,0
+access_allocation_batch_manager,allocation.batch manager,model_allocation_batch,group_allocation_manager,1,1,1,1
+access_allocation_demand_planner,allocation.demand planner,model_allocation_demand,group_allocation_planner,1,1,1,1
+access_allocation_plan_read,allocation.plan read,model_allocation_plan,group_allocation_planner,1,0,0,0
+access_allocation_plan_line_read,allocation.plan.line read,model_allocation_plan_line,group_allocation_planner,1,0,0,0

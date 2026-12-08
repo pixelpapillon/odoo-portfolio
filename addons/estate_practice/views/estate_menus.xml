@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 顶层菜单以第一个有权限的子菜单作为默认入口。 -->
+    <!-- 作为 Web 客户端可切换的应用入口。 -->
+    <menuitem id="estate_menu_root" name="房产管理" sequence="25"
+              groups="estate_practice.group_estate_agent"/>
+    <!-- 打开房产档案窗口动作。 -->
+    <menuitem id="estate_menu_property" name="房产档案" parent="estate_menu_root"
+              action="estate_property_action" sequence="10"/>
+    <!-- 打开所有可访问的预约记录。 -->
+    <menuitem id="estate_menu_visit" name="看房预约" parent="estate_menu_root"
+              action="estate_visit_action" sequence="20"/>
+    <!-- 打开所有可访问的报价记录。 -->
+    <menuitem id="estate_menu_offer" name="房产报价" parent="estate_menu_root"
+              action="estate_offer_action" sequence="30"/>
+    <!-- 经理维护共用字典，经纪人可在房产字段中选择现有选项。 -->
+    <!-- 将仅经理可用的字典项收拢。 -->
+    <menuitem id="estate_menu_configuration" name="配置" parent="estate_menu_root" sequence="40"
+              groups="estate_practice.group_estate_manager"/>
+    <!-- 进入房产类型管理。 -->
+    <menuitem id="estate_menu_type" name="房产类型" parent="estate_menu_configuration"
+              action="estate_type_action" sequence="10"/>
+    <!-- 进入房产标签管理。 -->
+    <menuitem id="estate_menu_tag" name="房产标签" parent="estate_menu_configuration"
+              action="estate_tag_action" sequence="20"/>
+</odoo>

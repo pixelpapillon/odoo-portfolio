@@ -1,0 +1,358 @@
+// 整页样式用专有根类限定，原生 Odoo 页继续使用自己的组件外观。
+.o_allocation_workbench {
+    --allocation-canvas: #f6f5f1;
+    --allocation-paper: #fff;
+    --allocation-ink: #202b30;
+    --allocation-muted: #53615f;
+    --allocation-rule: #d7ddda;
+    --allocation-green: #12644d;
+    --allocation-green-tint: #edf7f0;
+    --allocation-red: #9b382b;
+    --allocation-red-tint: #fbedeb;
+    --allocation-number: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    color: var(--allocation-ink);
+    background: var(--allocation-canvas);
+
+    .o_allocation_wrap {
+        max-width: 82rem;
+        margin-inline: auto;
+        padding: clamp(1rem, 3vw, 2.5rem);
+    }
+
+    h1, h2, p { margin: 0; }
+
+    h1 {
+        font-size: clamp(1.65rem, 3vw, 2.25rem);
+        font-weight: 750;
+        line-height: 1.2;
+    }
+
+    h2 { font-size: 1.1rem; font-weight: 720; }
+
+    button:focus-visible, a:focus-visible, select:focus-visible,
+    input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+        outline: 2px solid var(--allocation-green);
+        outline-offset: 2px;
+    }
+
+    .o_allocation_header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .o_allocation_identity, .o_allocation_controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .6rem;
+    }
+
+    .o_allocation_identity {
+        margin-top: .5rem;
+        color: var(--allocation-muted);
+
+        code { color: var(--allocation-ink); }
+    }
+
+    .o_allocation_controls {
+        align-items: end;
+
+        label {
+            display: grid;
+            gap: .25rem;
+            min-width: 15rem;
+            color: var(--allocation-muted);
+        }
+
+        button { background: var(--allocation-paper); }
+        select, button { min-height: 2.6rem; }
+    }
+
+    .o_allocation_revision, .o_allocation_plan_status, .o_allocation_filter_count {
+        border-radius: 1rem;
+        padding: .13rem .6rem;
+        background: #e9edeb;
+        color: var(--allocation-muted);
+        white-space: nowrap;
+    }
+
+    .o_allocation_revision.is-approved, .o_allocation_plan_status.is-approved {
+        color: var(--allocation-green);
+        background: #e1f2e6;
+    }
+
+    .o_allocation_plan_status.is-submitted { background: #f9efdb; color: #714b12; }
+    .o_allocation_plan_status.is-superseded { background: var(--allocation-red-tint); color: var(--allocation-red); }
+    .o_allocation_muted { color: var(--allocation-muted); }
+    .is-loss { color: var(--allocation-red); }
+    .is-gain { color: var(--allocation-green); }
+
+    // 一条供给带用长度呈现「已分」和「仍缺」，具体数量始终有文字。
+    .o_allocation_supply {
+        padding: 1.05rem 1.3rem .9rem;
+        margin-bottom: 1.1rem;
+        border: 1px solid var(--allocation-rule);
+        border-radius: .8rem;
+        background: var(--allocation-paper);
+    }
+
+    .o_allocation_supply_values {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .65rem;
+
+        div { min-width: 0; }
+        span { display: block; color: var(--allocation-muted); }
+        strong { font: 700 clamp(1.35rem, 3.4vw, 2rem)/1.35 var(--allocation-number); }
+        small { margin-inline-start: .25rem; color: var(--allocation-muted); }
+    }
+
+    .o_allocation_supply_bar {
+        display: flex;
+        height: .48rem;
+        margin-top: .7rem;
+        border-radius: 99px;
+        background: repeating-linear-gradient(135deg, #f6dfd5 0 5px, #efccbd 5px 8px);
+        overflow: hidden;
+
+        &.is-zero { background: #e9edeb; }
+        span { background: var(--allocation-green); }
+    }
+
+    .o_allocation_supply_label {
+        margin-top: .55rem;
+        color: var(--allocation-muted);
+        font-size: .875rem;
+    }
+
+    .o_allocation_panel {
+        margin-top: 1rem;
+        border: 1px solid var(--allocation-rule);
+        border-radius: .8rem;
+        background: var(--allocation-paper);
+    }
+
+    .o_allocation_panel_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .65rem;
+        padding: 1rem 1.3rem .85rem;
+
+        p { margin-top: .3rem; }
+    }
+
+    .o_allocation_filter {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        cursor: pointer;
+
+        input { margin: 0; }
+    }
+
+    .o_allocation_strategies {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem;
+        margin: 0 1.3rem 1rem;
+
+        button {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .65rem;
+            min-width: 0;
+            padding: .65rem .8rem;
+            border: 1px solid var(--allocation-rule);
+            border-radius: .55rem;
+            background: var(--allocation-paper);
+            color: var(--allocation-ink);
+            text-align: start;
+
+            &[aria-pressed="true"] {
+                border-color: var(--allocation-green);
+                background: var(--allocation-green-tint);
+            }
+
+            &:hover:not(:disabled) { border-color: var(--allocation-green); }
+            &:disabled { cursor: wait; }
+            small { display: block; color: var(--allocation-muted); }
+        }
+    }
+
+    .o_allocation_ratio {
+        color: var(--allocation-muted);
+        font-family: var(--allocation-number);
+        white-space: nowrap;
+
+        b { color: var(--allocation-green); font-size: 1.25rem; }
+    }
+
+    .o_allocation_table_scroll {
+        overflow-x: auto;
+        border-block-start: 1px solid var(--allocation-rule);
+        border-radius: 0 0 .8rem .8rem;
+    }
+
+    .o_allocation_compare {
+        width: 100%;
+        min-width: 49rem;
+        border-spacing: 0;
+        border-collapse: separate;
+
+        th, td {
+            padding: .66rem .85rem;
+            border-block-end: 1px solid var(--allocation-rule);
+        }
+
+        thead th { background: #f4f7f5; font-weight: 690; }
+        tbody th { font-weight: 650; }
+        tbody > tr:last-child > * { border-block-end: 0; }
+        .o_allocation_order_col {
+            position: sticky;
+            inset-inline-start: 0;
+            z-index: 1;
+            width: 22%;
+            min-width: 8rem;
+            background: var(--allocation-paper);
+            box-shadow: 1px 0 var(--allocation-rule);
+        }
+        thead .o_allocation_order_col { background: #f4f7f5; }
+        .is-selected { background: var(--allocation-green-tint); }
+        .o_allocation_num { text-align: end; white-space: nowrap; }
+        td.o_allocation_num { font-family: var(--allocation-number); font-variant-numeric: tabular-nums; }
+        .o_allocation_delta_col { font-weight: 710; }
+    }
+
+    .o_allocation_explain_toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        padding: .18rem .16rem;
+        border: 0;
+        border-radius: .2rem;
+        background: none;
+        color: var(--allocation-green);
+        font-weight: 720;
+        text-align: start;
+        overflow-wrap: anywhere;
+
+        i { font-size: .65rem; }
+        &:hover span { text-decoration: underline; }
+    }
+
+    .o_allocation_partner {
+        display: block;
+        margin-inline-start: 1.12rem;
+        color: var(--allocation-muted);
+        font-size: .8rem;
+        font-weight: 400;
+    }
+
+    .o_allocation_explanation_row { background: #f6f8f6; }
+
+    .o_allocation_explanation {
+        padding: .3rem .4rem .5rem;
+
+        p { margin-top: .25rem; }
+    }
+
+    .o_allocation_explanation_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .75rem;
+    }
+
+    .o_allocation_rule_grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin-top: .55rem;
+
+        > div { padding-inline-start: .68rem; border-inline-start: 2px solid #a7c4b5; }
+    }
+
+    .o_allocation_review {
+        display: grid;
+        grid-template-columns: minmax(13rem, 1fr) minmax(17rem, 1.25fr);
+        gap: 1rem;
+        padding: 1rem 1.3rem;
+
+        p { margin-top: .42rem; }
+        label { display: grid; gap: .25rem; }
+        form button { margin-top: .65rem; }
+    }
+
+    .o_allocation_primary {
+        color: #fff;
+        background: var(--allocation-green);
+        border-color: var(--allocation-green);
+
+        &:hover:not(:disabled) { color: #fff; background: #0d5440; }
+        &:disabled { color: #fff; background: var(--allocation-green); }
+    }
+
+    .o_allocation_plans {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        > li {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: .7rem;
+            padding: .85rem 1.3rem;
+            border-block-start: 1px solid var(--allocation-rule);
+        }
+        p { margin-top: .35rem; overflow-wrap: anywhere; }
+    }
+
+    .o_allocation_plan_title, .o_allocation_plan_actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .o_allocation_reason { white-space: pre-wrap; }
+
+    .o_allocation_empty {
+        margin: 0;
+        padding: .9rem 1.3rem;
+        color: var(--allocation-muted);
+    }
+
+    .o_allocation_feedback {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .6rem;
+        margin: 0 0 .8rem;
+        padding: .75rem 1rem;
+        border: 1px solid var(--allocation-rule);
+        border-radius: .6rem;
+
+        &.is-error { color: var(--allocation-red); background: var(--allocation-red-tint); }
+        &.is-success { color: var(--allocation-green); background: var(--allocation-green-tint); }
+        p { margin-top: .28rem; }
+    }
+
+    @media (max-width: 680px) {
+        .o_allocation_header > div { width: 100%; }
+        .o_allocation_controls label { flex: 1; min-width: 8rem; }
+        .o_allocation_review { grid-template-columns: 1fr; }
+        .o_allocation_compare .o_allocation_order_col { width: 8rem; }
+        .o_allocation_strategies button { align-items: flex-start; flex-direction: column; }
+    }
+}

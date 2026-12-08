@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- 后台菜单先加载并打开此客户端动作，浏览器再按 tag 找 Owl 组件。 -->
+    <record id="estate_desk_action" model="ir.actions.client">
+        <!-- 页面操作名用于导航，组件 tag 与 JS 注册键必须相同。 -->
+        <field name="name">经纪工作台</field>
+        <field name="tag">estate_desk.EstateDesk</field>
+    </record>
+
+    <!-- 经纪人和主管在房源应用中都能进入。业务记录由 ORM 按当前人的权限查询。 -->
+    <menuitem id="estate_desk_menu" name="工作台" parent="estate_practice.estate_menu_root"
+              action="estate_desk_action" sequence="5"
+              groups="estate_practice.group_estate_agent,estate_practice.group_estate_manager"/>
+
+    <!-- 给原房源列表的状态列换上 Owl 展示组件，现有表单状态栏继续负责流程展示。 -->
+    <record id="estate_property_view_list_state_widget" model="ir.ui.view">
+        <!-- inherit_id 将局部 XPath 修改叠加在业务模块的已有列表上。 -->
+        <field name="name">estate.property.list.estate_desk.state_widget</field>
+        <field name="model">estate.property</field>
+        <field name="inherit_id" ref="estate_practice.estate_property_view_list"/>
+        <field name="arch" type="xml">
+            <!-- attributes 保留原字段的位置和其他视图属性。 -->
+            <xpath expr="//list/field[@name='state']" position="attributes">
+                <!-- 跟前端 fields registry 中的键建立连接。 -->
+                <attribute name="widget">estate_desk_property_state</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 工作台 addon 可独立扩展房源表单，业务模块仍无须反向依赖工作台。 -->
+    <record id="estate_property_view_form_open_desk" model="ir.ui.view">
+        <!-- 记录继承目标使用 `estate_practice` 的稳定外部 ID。 -->
+        <field name="name">estate.property.form.open_estate_desk</field>
+        <field name="model">estate.property</field>
+        <field name="inherit_id" ref="estate_practice.estate_property_view_form"/>
+        <field name="arch" type="xml">
+            <!-- 使用命名容器作定位锚点，把快捷入口放到统计按钮旁。 -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <!-- object 类型将按钮名称连接到按当前记录执行的 Python 方法。 -->
+                <button type="object" name="action_open_estate_desk" class="oe_stat_button"
+                        icon="fa-dashboard" groups="estate_practice.group_estate_agent">
+                    <!-- 使用 Odoo 状态按钮槽位展示指向工作台的简明文字。 -->
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">经纪工作台</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

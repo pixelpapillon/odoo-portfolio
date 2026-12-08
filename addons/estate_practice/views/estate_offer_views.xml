@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 报价名称由房产和报价人计算，保留独立金额列。 -->
+    <record id="estate_offer_view_list" model="ir.ui.view">
+        <field name="name">estate.property.offer.list</field> <!-- 显示可辨认的名称。 -->
+        <field name="model">estate.property.offer</field> <!-- 把视图绑定到拥有这些字段的模型。 -->
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/> <!-- 显示可辨认的名称。 -->
+                <field name="property_id"/> <!-- 以 Many2one 指向房产档案。 -->
+                <field name="buyer_id"/> <!-- 引用本次出价的客户。 -->
+                <field name="agent_id"/> <!-- 显示负责这套房产的经纪人。 -->
+                <field name="price"/> <!-- 显示单笔报价金额。 -->
+                <field name="state" widget="badge" decoration-info="state == 'submitted'"
+                       decoration-success="state == 'accepted'" decoration-muted="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+    <record id="estate_offer_view_form" model="ir.ui.view">
+        <field name="name">estate.property.offer.form</field> <!-- 显示可辨认的名称。 -->
+        <field name="model">estate.property.offer</field> <!-- 把视图绑定到拥有这些字段的模型。 -->
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <!-- 经纪人提交，经理审核；服务端独立检查角色。 -->
+                    <button name="action_submit" type="object" string="提交报价" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <button name="action_accept" type="object" string="接受报价" class="oe_highlight"
+                            groups="estate_practice.group_estate_manager" invisible="state != 'submitted'"/>
+                    <button name="action_reject" type="object" string="拒绝报价"
+                            groups="estate_practice.group_estate_manager" invisible="state != 'submitted'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,accepted"/> <!-- 使用模型的真实工作流状态。 -->
+                </header>
+                <sheet>
+                    <group>
+                        <field name="property_id" domain="[('state', '=', 'listed')]" readonly="id"/> <!-- 以 Many2one 指向房产档案。 -->
+                        <field name="buyer_id" readonly="state != 'draft'"/> <!-- 引用本次出价的客户。 -->
+                        <field name="agent_id"/> <!-- 显示负责这套房产的经纪人。 -->
+                        <field name="price" readonly="state != 'draft'"/> <!-- 显示单笔报价金额。 -->
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="estate_offer_view_search" model="ir.ui.view">
+        <field name="name">estate.property.offer.search</field> <!-- 显示可辨认的名称。 -->
+        <field name="model">estate.property.offer</field> <!-- 把视图绑定到拥有这些字段的模型。 -->
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/> <!-- 显示可辨认的名称。 -->
+                <field name="property_id"/> <!-- 以 Many2one 指向房产档案。 -->
+                <field name="buyer_id"/> <!-- 引用本次出价的客户。 -->
+                <!-- 业务状态过滤之外，服务器仍应用经纪人的记录范围。 -->
+                <filter name="submitted" string="已提交" domain="[('state', '=', 'submitted')]"/> <!-- 查看尚待经营审核的报价。 -->
+                <filter name="accepted" string="已接受" domain="[('state', '=', 'accepted')]"/> <!-- 查看经理已接受的报价。 -->
+                <group string="分组">
+                    <filter name="group_property" string="房产" context="{'group_by': 'property_id'}"/> <!-- 按关联房产汇总报价。 -->
+                    <filter name="group_agent" string="经纪人" context="{'group_by': 'agent_id'}"/> <!-- 按负责人汇总当前有权查看的记录。 -->
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="estate_offer_action" model="ir.actions.act_window">
+        <field name="name">房产报价</field> <!-- 显示可辨认的名称。 -->
+        <field name="res_model">estate.property.offer</field> <!-- 窗口动作在这个模型上查询记录。 -->
+        <field name="view_mode">list,form</field> <!-- 逗号分隔的视图类型决定打开顺序。 -->
+        <field name="search_view_id" ref="estate_offer_view_search"/> <!-- 装载与该动作配套的搜索视图。 -->
+    </record>
+</odoo>

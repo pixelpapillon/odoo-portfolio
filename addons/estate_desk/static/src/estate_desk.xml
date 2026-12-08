@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- 使用原生 button 让整张队列卡片可通过 Tab、Enter、Space 操作。 -->
+    <t t-name="estate_desk.EstateQueueCard">
+        <button type="button" class="o_estate_desk_queue" t-att-class="'is-' + props.queue.tone"
+                t-att-data-queue="props.queue.key" t-on-click="() => props.onOpen(props.queue)">
+            <!-- 队列名、数值和条件描述共同组成按钮的可读标签。 -->
+            <span class="o_estate_desk_queue_label" t-esc="props.queue.label"/>
+            <strong class="o_estate_desk_queue_count" t-esc="props.queue.count"/>
+            <!-- 父组件可定制解释文字。未提供 slot 时使用队列的默认说明。 -->
+            <span class="o_estate_desk_queue_detail">
+                <t t-slot="detail"><t t-out="props.queue.detail"/></t>
+            </span>
+            <!-- 箭头只是导航提示，屏幕阅读器可依按钮文字了解用途。 -->
+            <i class="fa fa-arrow-right o_estate_desk_queue_arrow" aria-hidden="true"/>
+        </button>
+    </t>
+
+    <!-- 顶层区域使用 Odoo 后台提供的动作分配空间，内容可独立滚动。 -->
+    <t t-name="estate_desk.EstateDesk">
+        <section class="o_estate_desk h-100 overflow-auto" aria-label="经纪工作台">
+            <div class="o_estate_desk_content">
+                <!-- 标题和刷新操作位于同一层，刷新后仍能定位到控制按钮。 -->
+                <header class="o_estate_desk_header">
+                    <div>
+                        <!-- 数据返回后标明使用的是团队范围还是经纪人的个人范围。 -->
+                        <h1 class="o_estate_desk_title">经纪工作台</h1>
+                        <p t-if="state.snapshot" class="o_estate_desk_subtitle">
+                            <t t-if="state.snapshot.teamScope">团队的带看和报价</t>
+                            <t t-else="">我负责的带看和报价</t>
+                        </p>
+                    </div>
+                    <!-- 禁用进行中的刷新，按钮文本同步反馈这一状态。 -->
+                    <button type="button" class="btn btn-outline-secondary o_estate_desk_refresh"
+                            t-on-click="refresh" t-att-disabled="state.loading">
+                        <i class="fa fa-refresh me-1" aria-hidden="true"/>
+                        <t t-if="state.loading">刷新中</t>
+                        <t t-else="">刷新</t>
+                    </button>
+                </header>
+
+                <!-- 失败使用 alert 立即传达。已有的数据保留，方便继续看清单。 -->
+                <div t-if="state.failed" class="o_estate_desk_error" role="alert">
+                    <div>
+                        <strong>工作台加载失败</strong>
+                        <p t-if="state.snapshot">当前显示上次更新的数据。</p>
+                        <p t-else="">点击重试重新加载预约和报价。</p>
+                    </div>
+                    <!-- 重试与标题按钮走同一数据加载过程。 -->
+                    <button type="button" class="btn btn-outline-danger" t-ref="retryButton" t-on-click="refresh">重试</button>
+                </div>
+
+                <!-- 首次还在取数时显示占位，避免把未加载误读成待办为零。 -->
+                <div t-if="!state.snapshot and !state.failed" class="o_estate_desk_loading" role="status">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"/>
+                    <span>正在加载预约与报价</span>
+                </div>
+
+                <!-- 使用同一批查询结果同时刷新计数、更新时间和预约预览。 -->
+                <t t-if="state.snapshot">
+                    <p class="o_estate_desk_updated" aria-live="polite">
+                        <t t-if="state.loading">正在更新工作台数据</t>
+                        <t t-else="">更新于 <t t-esc="state.snapshot.updatedAt"/></t>
+                    </p>
+
+                    <!-- 用 key 关联卡片，绑定父组件方法后子组件能够请求打开原生列表。 -->
+                    <div class="o_estate_desk_queues">
+                        <t t-foreach="state.snapshot.queues" t-as="queue" t-key="queue.key">
+                            <EstateQueueCard t-if="queue.key === 'overdue'" queue="queue" onOpen.bind="openQueue">
+                                <!-- 自定义风险卡文字样式，同时保留同一个统计域和点击行为。 -->
+                                <t t-set-slot="detail"><strong t-out="queue.detail"/></t>
+                            </EstateQueueCard>
+                            <EstateQueueCard t-else="" queue="queue" onOpen.bind="openQueue"/>
+                        </t>
+                    </div>
+
+                    <!-- 预约预览按开始时间排序，点行可以打开该预约。 -->
+                    <section class="o_estate_desk_agenda" aria-label="接下来的带看">
+                        <header class="o_estate_desk_agenda_header">
+                            <h2>接下来的带看</h2>
+                        </header>
+                        <ul t-if="state.snapshot.visits.length" class="o_estate_desk_agenda_list" role="list">
+                            <li t-foreach="state.snapshot.visits" t-as="visit" t-key="visit.id">
+                                <!-- 日期和文字内容足以说明键盘操作将打开哪一项。 -->
+                                <button type="button" class="o_estate_desk_visit" t-on-click="() => this.openVisit(visit.id)">
+                                    <time class="o_estate_desk_visit_time" t-att-datetime="visit.isoStart" t-esc="visit.displayStart"/>
+                                    <span class="o_estate_desk_visit_content">
+                                        <strong t-esc="visit.name"/>
+                                        <span t-if="visit.propertyName" t-esc="visit.propertyName"/>
+                                    </span>
+                                    <i class="fa fa-angle-right" aria-hidden="true"/>
+                                </button>
+                            </li>
+                        </ul>
+                        <!-- 空列表说明目前没有即将开始的预约，三张待办卡仍保留可读的计数。 -->
+                        <p t-else="" class="o_estate_desk_empty">暂无尚未开始的带看安排。</p>
+                    </section>
+                </t>
+            </div>
+        </section>
+    </t>
+</templates>

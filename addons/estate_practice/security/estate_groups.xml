@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 模块分类让用户表单集中显示两种房产角色。 -->
+    <record id="module_category_estate_practice" model="ir.module.category">
+        <field name="name">房产练习</field> <!-- 显示可辨认的名称。 -->
+    </record>
+    <!-- 房产经纪人是内部用户，只对自己负责的业务记录操作。 -->
+    <record id="group_estate_agent" model="res.groups">
+        <field name="name">经纪人</field> <!-- 显示可辨认的名称。 -->
+        <field name="category_id" ref="module_category_estate_practice"/> <!-- 将组放入房产练习类别。 -->
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/> <!-- 为该组添加继承权限。 -->
+    </record>
+    <!-- 经理继承经纪人权限，并拥有全部业务记录访问范围。 -->
+    <record id="group_estate_manager" model="res.groups">
+        <field name="name">经理</field> <!-- 显示可辨认的名称。 -->
+        <field name="category_id" ref="module_category_estate_practice"/> <!-- 将组放入房产练习类别。 -->
+        <field name="implied_ids" eval="[(4, ref('group_estate_agent'))]"/> <!-- 为该组添加继承权限。 -->
+        <!-- 让原练习库的默认管理员在升级后仍能直接打开房产模块。 -->
+        <field name="users" eval="[(4, ref('base.user_admin'))]"/> <!-- 为已有默认管理员添加经理角色。 -->
+    </record>
+
+    <!-- ACL 决定能做哪种操作；Record Rule 再按负责人限制哪些记录。 -->
+    <record id="estate_property_own_rule" model="ir.rule">
+        <field name="name">经纪人自己的房产</field> <!-- 显示可辨认的名称。 -->
+        <field name="model_id" ref="model_estate_property"/> <!-- 绑定规则适用的数据模型。 -->
+        <field name="domain_force">[('agent_id', '=', user.id)]</field> <!-- 服务端使用这个域计算可访问的记录。 -->
+        <field name="groups" eval="[(4, ref('group_estate_agent'))]"/> <!-- 限定适用这条规则的用户组。 -->
+    </record>
+    <record id="estate_property_manager_rule" model="ir.rule">
+        <field name="name">经理的全部房产</field> <!-- 显示可辨认的名称。 -->
+        <field name="model_id" ref="model_estate_property"/> <!-- 绑定规则适用的数据模型。 -->
+        <!-- 同一模型的适用组规则按并集组合，经理规则给出完整范围。 -->
+        <field name="domain_force">[(1, '=', 1)]</field> <!-- 服务端使用这个域计算可访问的记录。 -->
+        <field name="groups" eval="[(4, ref('group_estate_manager'))]"/> <!-- 限定适用这条规则的用户组。 -->
+    </record>
+    <!-- 子记录沿用父房产的访问边界，避免从预约列表看到别人的房产。 -->
+    <record id="estate_visit_own_rule" model="ir.rule">
+        <field name="name">经纪人自己的看房预约</field> <!-- 显示可辨认的名称。 -->
+        <field name="model_id" ref="model_estate_property_visit"/> <!-- 绑定规则适用的数据模型。 -->
+        <field name="domain_force">[('property_id.agent_id', '=', user.id)]</field> <!-- 服务端使用这个域计算可访问的记录。 -->
+        <field name="groups" eval="[(4, ref('group_estate_agent'))]"/> <!-- 限定适用这条规则的用户组。 -->
+    </record>
+    <record id="estate_visit_manager_rule" model="ir.rule">
+        <field name="name">经理的全部看房预约</field> <!-- 显示可辨认的名称。 -->
+        <field name="model_id" ref="model_estate_property_visit"/> <!-- 绑定规则适用的数据模型。 -->
+        <field name="domain_force">[(1, '=', 1)]</field> <!-- 服务端使用这个域计算可访问的记录。 -->
+        <field name="groups" eval="[(4, ref('group_estate_manager'))]"/> <!-- 限定适用这条规则的用户组。 -->
+    </record>
+    <!-- 独立报价入口使用同一父记录条件，因此列表、智能按钮和 Owl 范围一致。 -->
+    <record id="estate_offer_own_rule" model="ir.rule">
+        <field name="name">经纪人自己的报价</field> <!-- 显示可辨认的名称。 -->
+        <field name="model_id" ref="model_estate_property_offer"/> <!-- 绑定规则适用的数据模型。 -->
+        <field name="domain_force">[('property_id.agent_id', '=', user.id)]</field> <!-- 服务端使用这个域计算可访问的记录。 -->
+        <field name="groups" eval="[(4, ref('group_estate_agent'))]"/> <!-- 限定适用这条规则的用户组。 -->
+    </record>
+    <record id="estate_offer_manager_rule" model="ir.rule">
+        <field name="name">经理的全部报价</field> <!-- 显示可辨认的名称。 -->
+        <field name="model_id" ref="model_estate_property_offer"/> <!-- 绑定规则适用的数据模型。 -->
+        <field name="domain_force">[(1, '=', 1)]</field> <!-- 服务端使用这个域计算可访问的记录。 -->
+        <field name="groups" eval="[(4, ref('group_estate_manager'))]"/> <!-- 限定适用这条规则的用户组。 -->
+    </record>
+</odoo>

@@ -1,0 +1,228 @@
+# api 提供计算、约束和 onchange 装饰器；fields 定义 ORM 字段。
+from odoo import _, api, fields, models
+# AccessError 用于角色不足；UserError 用于业务流程不能继续。
+from odoo.exceptions import AccessError, UserError, ValidationError
+# SQL 帮助安全组合 ORM 自动生成的表名和查询参数。
+from odoo.tools import SQL
+
+
+class EstatePropertyType(models.Model):
+    # 房产类型为独立字典表，供多条房产通过 Many2one 复用。
+    _name = "estate.property.type"  # 作为类型关系字段的目标模型。
+    _description = "房产类型"  # 显示在人可读的模型名称中。
+    _order = "sequence, id"  # 支持列表拖动，序号相同时按 ID 固定次序。
+
+    # 档案归档后仍保留历史关联。
+    name = fields.Char(string="类型", required=True, translate=True)
+    sequence = fields.Integer(string="显示顺序", default=10)  # 列表拖动柄保存新的字典次序。
+    active = fields.Boolean(default=True)  # 默认显示，可用 Odoo 标准归档机制隐藏。
+
+
+class EstatePropertyTag(models.Model):
+    # 标签可被多套房产使用，每套房产也能选择多个标签。
+    _name = "estate.property.tag"  # 作为多对多标签字段的目标模型。
+    _description = "房产标签"  # 显示在人可读的模型名称中。
+    _order = "name, id"  # 按名称排序，同名时按 ID 固定次序。
+
+    # 颜色由 many2many_tags 小组件读取。
+    name = fields.Char(string="标签", required=True, translate=True)
+    color = fields.Integer(string="颜色")  # 保存标签选择的颜色编号。
+
+
+class EstateProperty(models.Model):
+    # 保留旧模型名，升级时原 estate_property 表和记录继续使用。
+    _name = "estate.property"  # ORM 技术模型名与旧库兼容。
+    _description = "房产档案"  # 在技术菜单和提示中使用这个名称。
+    _order = "id desc"  # 默认先展示最新建立的档案。
+
+    # 以下 12 个字段延续基础练习，英文字段名与原数据库一致。
+    name = fields.Char(string="房产名称", required=True)  # 用于列表和关系字段显示。
+    description = fields.Text(string="描述")  # 存放能够换行的房产详情。
+    postcode = fields.Char(string="邮编")  # 保留可能存在的前导零。
+    date_availability = fields.Date(string="可用日期", copy=False)  # 复制房产时要重新确定可用日期。
+    expected_price = fields.Float(string="期望价格", required=True)  # 保存业主的价格预期。
+    selling_price = fields.Float(string="成交价格", readonly=True, copy=False)  # 成交时由已接受报价写入。
+    bedrooms = fields.Integer(string="卧室数", default=3)  # 保存卧室数量，沿用旧默认。
+    living_area = fields.Integer(string="室内面积（㎡）")  # 保存实测室内面积。
+    facades = fields.Integer(string="朝向面数", default=4)  # 保存可采光的朝向数量。
+    garden = fields.Boolean(string="有花园", default=True)  # 决定花园字段与计算是否适用。
+    garden_orientation = fields.Selection(
+        [("north", "北"), ("south", "南"), ("east", "东"), ("west", "西")],
+        string="花园朝向",  # 用固定选项值存储四种朝向。
+    )
+    active = fields.Boolean(default=True)  # 默认显示，可用 Odoo 标准归档机制隐藏。
+
+    # 内部负责人既是业务关联，也用于经纪人的记录规则。
+    agent_id = fields.Many2one(
+        "res.users", string="经纪人", default=lambda self: self.env.user,
+        index=True, ondelete="restrict", domain=[("share", "=", False)],
+    )
+    # 类型和客户是单选关系，分别指向自定义字典表和 Odoo 联系人。
+    property_type_id = fields.Many2one("estate.property.type", string="房产类型", ondelete="restrict")  # 仍被使用的类型不可删除。
+    customer_id = fields.Many2one("res.partner", string="业主", ondelete="restrict")  # 业主沿用内置联系人数据。
+    # 房产和标签是双向多对多关系。
+    tag_ids = fields.Many2many("estate.property.tag", string="标签")  # 支持多个标签共同筛选。
+    # One2many 通过子模型上的 property_id 反查，子表保存外键。
+    visit_ids = fields.One2many("estate.property.visit", "property_id", string="看房预约")  # 反查该房产的预约。
+    offer_ids = fields.One2many("estate.property.offer", "property_id", string="报价", copy=False)  # 报价归属原房产，复制时不带过去。
+    # 成交报价只能由接受报价按钮写入；ondelete restrict 保存成交依据。
+    accepted_offer_id = fields.Many2one(
+        "estate.property.offer", string="成交报价", readonly=True, copy=False, ondelete="restrict",
+    )
+    # 所有切换经服务器动作执行，readonly 也给表单清晰的视觉提示。
+    state = fields.Selection(
+        [("draft", "草稿"), ("listed", "挂牌"), ("offer_accepted", "已接受报价"),
+         ("sold", "已成交"), ("cancelled", "已取消")],
+        string="状态", default="draft", required=True, readonly=True, copy=False, index=True,
+    )
+    # 面积的依赖与 inverse 演示了怎样读出结果并反推基础字段。
+    garden_area = fields.Integer(string="花园面积（㎡）")  # 作为总面积的第二个输入。
+    total_area = fields.Integer(
+        string="总面积（㎡）", compute="_compute_total_area", inverse="_inverse_total_area", store=True,
+    )
+    # 已提交和已接受报价才计入最高有效报价。
+    highest_offer = fields.Float(string="最高有效报价", compute="_compute_highest_offer", store=True)
+    # 状态按钮所需的数量由当前有权限访问的预约和报价记录决定。
+    visit_count = fields.Integer(string="预约数", compute="_compute_child_counts")
+    offer_count = fields.Integer(string="报价数", compute="_compute_child_counts")
+
+    # 禁止通过直接 ORM 写入代替流程动作。
+    _workflow_fields = frozenset({"state", "selling_price", "accepted_offer_id"})
+    # 数据库约束确保 RPC、导入和代码写入都不能产生负面积或无效价格。
+    _sql_constraints = [
+        ("estate_expected_price_positive", "CHECK (expected_price > 0)", "请输入正数期望价格。"),
+        ("estate_areas_nonnegative", "CHECK (living_area >= 0 AND garden_area >= 0)", "面积不能为负数。"),
+    ]
+
+    @api.depends("living_area", "garden", "garden_area")  # 三个基础字段变化时重新计算。
+    def _compute_total_area(self):
+        for property_record in self:
+            # 关闭花园后，即使旧记录尚有花园面积，也只计室内面积。
+            garden_area = property_record.garden_area if property_record.garden else 0
+            property_record.total_area = property_record.living_area + garden_area  # 把两个组成部分合成总面积。
+
+    def _inverse_total_area(self):
+        for property_record in self:
+            # 手工填写总面积时固定花园面积，反推出室内面积。
+            garden_area = property_record.garden_area if property_record.garden else 0
+            if property_record.total_area < garden_area:  # 阻止反推出负的室内面积。
+                raise ValidationError(_("总面积不能小于花园面积。"))
+            property_record.living_area = property_record.total_area - garden_area  # 总面积减去已知花园面积。
+
+    @api.depends("offer_ids.price", "offer_ids.state")  # 价格和有效状态变化都会触发重算。
+    def _compute_highest_offer(self):
+        for property_record in self:
+            # 草稿未送审，拒绝的报价已失效，两种状态都不计入。
+            active_offers = property_record.offer_ids.filtered(
+                lambda offer: offer.state in ("submitted", "accepted")
+            )
+            property_record.highest_offer = max(active_offers.mapped("price"), default=0.0)  # 无有效报价时以零显示。
+
+    @api.depends("visit_ids", "offer_ids")  # 增加或移除关联记录时更新计数。
+    def _compute_child_counts(self):
+        for property_record in self:
+            # 数量与智能按钮跳转后的明细范围保持一致。
+            property_record.visit_count = len(property_record.visit_ids)  # 预约计数供智能按钮使用。
+            property_record.offer_count = len(property_record.offer_ids)  # 报价计数供另一个智能按钮使用。
+
+    @api.onchange("garden")  # 勾选框的临时变化会更新相邻输入项。
+    def _onchange_garden(self):
+        # onchange 只改变表单的暂存值，最终数据在保存时写入。
+        if not self.garden:
+            self.garden_area = 0  # 取消花园后清掉表单暂存面积。
+            self.garden_orientation = False  # 无花园时不保留表单上的朝向。
+        elif not self.garden_orientation:
+            self.garden_orientation = "north"  # 启用花园且未选择朝向时给出预选。
+
+    @api.model  # 方法只依赖模型环境，不要求选中记录。
+    def _is_estate_manager(self):
+        # 明确检查真实用户组；系统超级用户继续能安装和维护模块。
+        return self.env.is_superuser() or self.env.user.has_group("estate_practice.group_estate_manager")
+
+    @api.model  # 方法只依赖模型环境，不要求选中记录。
+    def _check_estate_manager(self):
+        # 按钮是否在浏览器显示不会代替服务端角色检查。
+        if not self._is_estate_manager():
+            raise AccessError(_("只有房产经理可以执行此操作。"))
+
+    @api.model_create_multi  # 使用支持批量创建的 Odoo 接口。
+    def create(self, vals_list):
+        defaults = self.default_get(["agent_id"])  # 提取经纪人字段的上下文默认值。
+        prepared = []  # 依次收集校验过的待创建记录。
+        for values in vals_list:
+            # 普通经纪人只能创建分配给自己的档案。
+            agent_id = values.get("agent_id", defaults.get("agent_id"))  # 判断本次新房产真正会归属哪位经纪人。
+            if agent_id != self.env.uid and not self._is_estate_manager():  # 只有经理能代表别人建立房产。
+                raise AccessError(_("只能创建分配给自己的房产。"))
+            # 包括上下文默认值在内，所有新档案都从草稿开始。
+            if values.get("state", "draft") != "draft" or values.get("selling_price") or values.get("accepted_offer_id"):
+                raise UserError(_("请先创建草稿，再通过业务按钮变更状态。"))
+            prepared.append(dict(values, state="draft", selling_price=0.0, accepted_offer_id=False))  # 显式封住上下文预填成交信息的入口。
+        return super().create(prepared)  # 让 ORM 统一执行入库、约束和字段重算。
+
+    def write(self, values):
+        # 先遵循 ACL 与记录规则，再判断业务字段和角色。
+        self.check_access("write")  # 先执行 Odoo 自带的模型权限和记录级检查。
+        if self._workflow_fields.intersection(values):  # 检查本次变更是否包含系统管理的字段。
+            raise UserError(_("请使用业务按钮修改状态或成交信息。"))
+        if "agent_id" in values and any(record.agent_id.id != values["agent_id"] for record in self):
+            self._check_estate_manager()  # 在服务端确认当前账号有经理组。
+        return super().write(values)  # 按 ORM 标准路径保存允许的普通字段。
+
+    @api.ondelete(at_uninstall=False)  # 卸载模块时跳过这项业务删除限制。
+    def _unlink_draft_properties(self):
+        # 保留对外挂牌和已成交档案及其关联记录。
+        if any(property_record.state != "draft" for property_record in self):
+            raise UserError(_("只能删除草稿房产。"))
+
+    def _lock_workflow(self):
+        # 同一房产的状态变更与报价审核共享此锁；按 ID 排序便于批量操作。
+        self.check_access("write")  # 先执行 Odoo 自带的模型权限和记录级检查。
+        if not self:  # 空记录集不执行 SQL 锁查询。
+            return
+        self.flush_recordset(["state", "agent_id", "accepted_offer_id"])  # 锁定前将当前事务内相关缓存改动刷入数据库。
+        self.env.cr.execute(SQL(
+            "SELECT id FROM %s WHERE id IN %s ORDER BY id FOR UPDATE",
+            SQL.identifier(self._table), tuple(self.ids),  # 标识符与记录 ID 分开参数化。
+        ))
+        # 加锁后读新状态，避免请求使用加锁前缓存的值。
+        self.invalidate_recordset(["state", "agent_id", "accepted_offer_id"])
+        self.check_access("write")  # 先执行 Odoo 自带的模型权限和记录级检查。
+
+    def _set_workflow_state(self, expected_state, target_state, **values):
+        # 私有的状态写入入口由已通过角色检查的业务方法调用。
+        self._lock_workflow()  # 同一套房产的流转依次获得事务锁。
+        if any(property_record.state not in expected_state for property_record in self):  # 整批房产都通过前置状态才允许保存。
+            raise UserError(_("房产当前状态不允许执行此操作。"))
+        return super().write(dict(values, state=target_state))  # 私有入口令附带成交字段与新状态一起生效。
+
+    def action_list(self):
+        # 经纪人可发布自己负责的草稿。
+        return self._set_workflow_state(("draft",), "listed")
+
+    def action_mark_sold(self):
+        # 经理完成成交，前提是已有已接受报价。
+        self._check_estate_manager()  # 在服务端确认当前账号有经理组。
+        return self._set_workflow_state(("offer_accepted",), "sold")
+
+    def action_cancel(self):
+        # 已接受报价后保留成交链，取消只用于草稿或挂牌阶段。
+        self._check_estate_manager()  # 在服务端确认当前账号有经理组。
+        return self._set_workflow_state(("draft", "listed"), "cancelled")
+
+    def _open_child_records(self, action_xml_id):
+        # 仅一套房产可作为本次窗口动作的筛选条件和新建默认值。
+        self.ensure_one()  # 智能按钮只从一套当前房产进入。
+        self.check_access("read")  # 通过服务器检查房产是否属于本人的访问范围。
+        action = self.env["ir.actions.actions"]._for_xml_id(action_xml_id)  # 用稳定外部 ID 取窗口动作。
+        action["domain"] = [("property_id", "=", self.id)]  # 过滤属于当前房产的子记录。
+        action["context"] = dict(self.env.context, default_property_id=self.id)  # 从此窗口新建时预填房产。
+        return action  # 由 Web 客户端继续打开数据库中的窗口动作。
+
+    def action_open_visits(self):
+        # 智能按钮进入当前房产的预约列表。
+        return self._open_child_records("estate_practice.estate_visit_action")
+
+    def action_open_offers(self):
+        # 智能按钮进入当前房产的报价列表。
+        return self._open_child_records("estate_practice.estate_offer_action")
