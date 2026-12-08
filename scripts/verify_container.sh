@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root_dir"
+
+baseline_ref="${ODOO_BASELINE_REF:-e02d13b23d0d23d750f2b4449cc5dcbeaed0d62c}"
+baseline_dir="$(mktemp -d)"
+evidence_dir="${ODOO_EVIDENCE_DIR:-.verification}"
+mkdir -p "$evidence_dir"
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-portfolio_verify_$$}"
+export ODOO_DB_PASSWORD="${ODOO_DB_PASSWORD:-$(openssl rand -hex 24)}"
+export ODOO_PORTFOLIO_DEMO_PASSWORD="${ODOO_PORTFOLIO_DEMO_PASSWORD:-$(openssl rand -hex 24)}"
+export ODOO_HTTP_PORT="${ODOO_HTTP_PORT:-8069}"
+export ODOO_ADDONS_DIR="$root_dir/addons"
+
+cleanup() {
+    docker compose logs --no-color > "$evidence_dir/compose.log" 2>&1 || true
+    docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+    rm -r "$baseline_dir"
+}
+trap cleanup EXIT
+
+git archive "$baseline_ref" addons scripts/seed_demo.py | tar -x -C "$baseline_dir"
+modules=estate_practice,estate_desk,stock_allocation_workbench
+tags=/estate_practice,/estate_desk,/stock_allocation_workbench
+docker compose up -d --wait db
+
+# 在空库中跑回归，再另外用基线源码制造真实历史记录并执行升级。
+docker compose run --rm -T --no-deps odoo --no-http --stop-after-init --without-demo=all \
+    -d portfolio_clean -i "$modules" --test-tags "$tags" 2>&1 | tee "$evidence_dir/clean-install.log"
+grep -Eq '0 failed, 0 error\(s\) of [1-9][0-9]* tests' "$evidence_dir/clean-install.log"
+
+ODOO_ADDONS_DIR="$baseline_dir/addons" docker compose run --rm -T --no-deps \
+    odoo --no-http --stop-after-init --without-demo=all -d odoo_portfolio -i "$modules" \
+    2>&1 | tee "$evidence_dir/baseline-install.log"
+
+export ODOO_PORTFOLIO_VERIFY_PHASE=baseline
+ODOO_ADDONS_DIR="$baseline_dir/addons" docker compose run --rm -T --no-deps \
+    -e ODOO_PORTFOLIO_DEMO_PASSWORD odoo odoo shell --no-http -d odoo_portfolio \
+    < "$baseline_dir/scripts/seed_demo.py" 2>&1 | tee "$evidence_dir/seed.log"
+ODOO_ADDONS_DIR="$baseline_dir/addons" docker compose run --rm -T --no-deps \
+    -e ODOO_PORTFOLIO_VERIFY_PHASE -e ODOO_PORTFOLIO_DEMO_PASSWORD \
+    odoo odoo shell --no-http -d odoo_portfolio < scripts/verify_upgrade.py
+docker compose run --rm -T --no-deps odoo --no-http --stop-after-init \
+    -d odoo_portfolio -u "$modules" 2>&1 | tee "$evidence_dir/upgrade.log"
+export ODOO_PORTFOLIO_VERIFY_PHASE=current
+docker compose run --rm -T --no-deps -e ODOO_PORTFOLIO_VERIFY_PHASE \
+    odoo odoo shell --no-http -d odoo_portfolio < scripts/verify_upgrade.py \
+    2>&1 | tee "$evidence_dir/upgrade-check.log"
+grep -Fq 'Upgrade verified the historical FIFO approval' "$evidence_dir/upgrade-check.log"
+
+if [[ "${1:-}" == --browser ]]; then
+    docker compose up -d odoo
+    site="http://127.0.0.1:$ODOO_HTTP_PORT"
+    for ((attempt = 0; attempt < 30; attempt++)); do
+        if curl -fsS --max-time 3 "$site/web/login?db=odoo_portfolio" >/dev/null; then
+            break
+        fi
+        sleep 2
+    done
+    python3 scripts/verify_browser.py "$site" 2>&1 | tee "$evidence_dir/browser.log"
+fi
