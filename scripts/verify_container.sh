@@ -73,6 +73,9 @@ grep -Eq '0 failed, 0 error\(s\) of [1-9][0-9]* tests' "$evidence_dir/native-ins
 docker compose run --rm -T --no-deps odoo odoo shell --no-http -d portfolio_native_stock \
     < scripts/probe_odoo_reservation.py 2>&1 | tee "$evidence_dir/native-reservation.log"
 grep -Fq 'Native reservation verified' "$evidence_dir/native-reservation.log"
+docker compose run --rm -T --no-deps odoo odoo shell --no-http -d portfolio_native_stock \
+    < scripts/verify_native_competition.py 2>&1 | tee "$evidence_dir/native-competition.log"
+grep -Fq 'Native competing plans verified' "$evidence_dir/native-competition.log"
 
 if [[ "${1:-}" == --browser ]]; then
     docker compose up -d odoo
