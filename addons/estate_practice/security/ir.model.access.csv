@@ -9,3 +9,4 @@ access_estate_visit_agent,estate.property.visit agent,model_estate_property_visi
 access_estate_visit_manager,estate.property.visit manager,model_estate_property_visit,group_estate_manager,1,1,1,1
 access_estate_offer_agent,estate.property.offer agent,model_estate_property_offer,group_estate_agent,1,1,1,1
 access_estate_offer_manager,estate.property.offer manager,model_estate_property_offer,group_estate_manager,1,1,1,1
+access_estate_workflow_request_manager,estate.workflow.request manager,model_estate_workflow_request,group_estate_manager,1,0,0,0

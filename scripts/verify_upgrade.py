@@ -31,6 +31,14 @@ elif phase == "current":
     # 公开种子命令可以在升级后补齐新场景，旧方案及已成交房源保持原样。
     tradeoff = env.ref("stock_allocation_workbench.seed_batch_tradeoff")
     assert (tradeoff.sku, tradeoff.available_qty, len(tradeoff.demand_ids)) == ("FILTER-X3", 80, 4)
+    env["res.lang"]._activate_lang("zh_CN")
+    env["ir.module.module"].search([
+        ("name", "in", ("estate_desk", "estate_practice", "stock_allocation_workbench")),
+    ])._update_translations(filter_lang=["zh_CN"], overwrite=True)
+    env["res.users"].search([("login", "in", ("estate.agent.b", "allocation.demo.peer"))]).write({
+        "lang": "zh_CN",
+    })
+    env.cr.commit()
     print("Upgrade verified the historical FIFO approval, 12 units and sale source offer.")
 else:
     raise ValueError(f"Unknown verification phase: {phase}")

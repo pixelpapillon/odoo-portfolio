@@ -22,7 +22,7 @@ class EstateProperty(models.Model):
 
     def _check_estate_desk_access(self):
         if not self.env.user.has_group("estate_practice.group_estate_agent"):
-            raise AccessError(_("此工作台仅对房产经纪人和主管开放。"))
+            raise AccessError(_("The estate desk is available to agents and managers."))
 
     @api.model
     def get_estate_desk_snapshot(self):

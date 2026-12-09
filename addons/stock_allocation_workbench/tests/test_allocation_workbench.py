@@ -1,10 +1,11 @@
 from datetime import timedelta
+from uuid import uuid4
 from itertools import product
 
 from odoo.addons.stock_allocation_workbench.models.allocation import compare_allocation
 
 from odoo import Command, fields
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -327,3 +328,86 @@ class TestAllocationWorkbench(TransactionCase):
                     self.assertEqual(totals["complete_upper_bound"], best[0])
                     self.assertEqual(sum(row["complete"] for row in rows), min(capacity, sum(quantities)))
                     self.assertTrue(all(0 <= row["complete"] <= row["quantity"] for row in rows))
+
+    def test_request_receipts_replay_after_revision_and_approval(self):
+        batch = self._standard_batch()
+        revision = batch.revision
+        first_key, next_key = str(uuid4()), str(uuid4())
+        first = batch.action_submit_plan("fifo", revision, " 持久请求 ", "2", first_key)
+        manager_batch = batch.with_user(self.manager)
+        with self.assertRaises(AccessError):
+            batch.with_user(self.peer).action_submit_plan("fifo", revision, "持久请求", "2", first_key)
+        batch.write({"available_qty": 90})
+        self.assertEqual(batch.action_submit_plan("fifo", revision, "持久请求", "2", first_key), first)
+        with self.assertRaises(UserError):
+            batch.action_submit_plan("due", revision, "持久请求", "2", first_key)
+        with self.assertRaises(ValidationError):
+            batch.action_submit_plan("fifo", batch.revision, "持久请求", "2", "invalid")
+        winner = batch.action_submit_plan("due", batch.revision, "新版本", "2", next_key)
+        # 同一 UUID 可由另一个审批动作单独登记，重复请求不会生成第二条回执。
+        self.assertEqual(manager_batch.action_approve_plan(winner, next_key), winner)
+        self.assertEqual(manager_batch.action_approve_plan(winner, next_key), winner)
+        with self.assertRaises(UserError):
+            manager_batch.action_approve_plan(first, next_key)
+        self.assertEqual(batch.action_submit_plan("fifo", revision, "持久请求", "2", first_key), first)
+        self.assertEqual(batch.action_submit_plan("due", batch.revision, "新版本", "2", next_key), winner)
+        self.assertEqual(self.env["allocation.request"].sudo().search_count([("batch_id", "=", batch.id)]), 3)
+        with self.assertRaises(AccessError):
+            batch.env["allocation.request"].search([])
+
+    def test_sealed_snapshot_preserves_source_and_drops_context_enrichment(self):
+        batch = self._standard_batch()
+        initial_name = batch.name
+        self.customer.write({"email": "fixture-only@example.invalid", "vat": "FIXTURE"})
+        contextual = batch.with_context(show_email=True, show_vat=True, default_state="approved")
+        plan = self.env["allocation.plan"].browse(self._submit(contextual, "due"))
+        self.assertEqual(plan.state, "submitted")
+        self.assertFalse(plan.approved_by)
+        self.assertFalse(plan.approved_at)
+        self.assertTrue(all(row["partner"] == self.customer.name for row in plan.snapshot_inputs["demands"]))
+        self.assertEqual(plan.snapshot_inputs["source"], {"kind": "manual"})
+        self.assertEqual(plan.get_snapshot_verification(), {"status": "verified", "code": "ok"})
+        batch.write({"available_qty": 74, "name": "新名称", "warehouse": "新来源"})
+        self.customer.name = "新客户名"
+        self.assertEqual(plan.snapshot_inputs["batch"]["name"], initial_name)
+        self.assertEqual(plan.snapshot_inputs["batch"]["available_qty"], 100)
+        self.assertEqual(plan.get_snapshot_verification()["status"], "verified")
+        with self.assertRaises(UserError):
+            plan.sudo().write({"snapshot_inputs": {}})
+
+    def test_independent_what_if_returns_reallocation_without_writing(self):
+        batch = self._create_batch(3)
+        for rank, quantity in enumerate((3, 2, 2)):
+            self._create_demand(batch, f"SO-SUPPLY-{rank + 1}", quantity, 7 - rank, rank)
+        revision = batch.revision
+        result = batch.quote_supply(4, revision, "2")
+        self.assertEqual((result["newly_complete"], result["no_longer_complete"]), (2, 1))
+        self.assertEqual((result["units_taken"], result["units_added"]), (3, 4))
+        self.assertEqual([row["delta"] for row in result["changes"]], [-3, 2, 2])
+        self.assertEqual((batch.available_qty, batch.revision), (3, revision))
+        with self.assertRaises(UserError):
+            batch.quote_supply(4, revision + 1, "2")
+
+    def test_company_rules_intersect_with_approval_role(self):
+        batch = self._standard_batch()
+        origin = batch.company_id
+        other = self.env["res.company"].create({"name": "Company with independent allocation"})
+        manager = self.manager.sudo()
+        manager.company_ids = [Command.link(other.id)]
+        target = batch.with_user(manager).with_context(allowed_company_ids=[other.id])
+        with self.assertRaises(AccessError):
+            target.get_workbench()
+        plan_id = self._submit(batch)
+        plan = self.env["allocation.plan"].with_user(manager).browse(plan_id)
+        shop = self.env["allocation.plan.line"].with_user(manager).browse(plan.sudo().line_ids[0].id)
+        for record, field in ((target, "name"), (plan, "reason"), (shop, "reference"),
+                              (batch.demand_ids[0].with_user(manager), "reference")):
+            with self.assertRaises(AccessError):
+                record.with_context(allowed_company_ids=[other.id]).read([field])
+        self.assertEqual(
+            (batch.with_user(manager).with_context(allowed_company_ids=[origin.id, other.id])
+             .get_workbench()["batch"]["company_id"]),
+            origin.id,
+        )
+        with self.assertRaises(UserError):
+            batch.write({"company_id": other.id})

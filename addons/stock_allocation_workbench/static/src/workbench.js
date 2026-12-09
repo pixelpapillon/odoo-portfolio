@@ -11,18 +11,18 @@ const BATCH_FIELDS = ["name", "sku", "warehouse", "available_qty", "state", "rev
 const numberFormat = new Intl.NumberFormat();
 
 const STRATEGIES = {
-    fifo: { label: _t("先下单先分"), rule: _t("按下单时间从早到晚，同一时刻按记录编号排序。") },
-    due: { label: _t("交期优先"), rule: _t("按承诺交期从早到晚，同日先看业务优先级，再看下单时间和记录编号。") },
+    fifo: { label: _t("First ordered, first served"), rule: _t("Rank by order time, then by record ID.") },
+    due: { label: _t("Earliest delivery first"), rule: _t("Rank by promised delivery date. For orders due the same day, use business priority, order time, and record ID.") },
     complete: {
-        label: _t("齐套最大化"),
-        rule: _t("先保住最多可齐套单数；只在不降低齐套上限时优先纳入早交期单。最后按交期分配余量。"),
+        label: _t("Most complete orders"),
+        rule: _t("Fill as many whole orders as possible. Prefer earlier delivery when the maximum is unchanged, then allocate the remaining stock by due date."),
     },
 };
 
 const PLAN_STATES = {
-    submitted: _t("待审批"),
-    approved: _t("已批准"),
-    superseded: _t("已失效"),
+    submitted: _t("Awaiting Approval"),
+    approved: _t("Approved"),
+    superseded: _t("Superseded"),
 };
 
 function formatQty(value) {
@@ -35,6 +35,15 @@ function failureMessage(error, fallback) {
         return error.data.message || fallback;
     }
     return fallback;
+}
+
+function operationId() {
+    // getRandomValues also works on local development servers without TLS.
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
 class AllocationComparison extends Component {
@@ -96,6 +105,7 @@ export class AllocationWorkbench extends Component {
             loadingBatches: true, loadingPreview: false, writing: false,
             batchError: "", previewError: "", writeError: "", notice: "", requiresRefresh: false,
             strategy: "due", changedOnly: false, reason: "",
+            pendingOperation: null, supplyQty: "", supplyQuote: null, supplyError: "", quotingSupply: false,
         });
         onMounted(() => { void this.loadBatches(); });
     }
@@ -145,7 +155,7 @@ export class AllocationWorkbench extends Component {
             const selected = this.state.batches.find((batch) => batch.id === this.state.batchId);
             this.state.batchId = (selected ?? this.state.batches[0])?.id ?? null;
         } catch (error) {
-            this.state.batchError = failureMessage(error, _t("无法加载可访问的分配批次，请重试。"));
+            this.state.batchError = failureMessage(error, _t("Unable to load accessible batches. Retry."));
         } finally {
             this.state.loadingBatches = false;
         }
@@ -155,7 +165,7 @@ export class AllocationWorkbench extends Component {
     }
 
     async selectBatch(event) {
-        if (this.busy) {
+        if (this.busy || this.state.pendingOperation) {
             return;
         }
         const id = Number(event.currentTarget.value);
@@ -197,9 +207,12 @@ export class AllocationWorkbench extends Component {
                 this.state.strategy = "due";
             }
             this.state.snapshot = snapshot;
-            this.state.requiresRefresh = false;
+            this.state.requiresRefresh = Boolean(this.state.pendingOperation);
+            this.state.supplyQty = String(snapshot.batch.available_qty);
+            this.state.supplyQuote = null;
+            this.state.supplyError = "";
         } catch (error) {
-            this.state.previewError = failureMessage(error, _t("无法读取订单和试算结果，请重新试算。"));
+            this.state.previewError = failureMessage(error, _t("Unable to load orders and the allocation preview. Recalculate."));
             this.state.requiresRefresh = true;
         } finally {
             this.state.loadingPreview = false;
@@ -214,7 +227,7 @@ export class AllocationWorkbench extends Component {
         }
         // 后台重算并保存快照。输入和算法都按预览版本校验。
         await this.applyPlanChange(
-            "action_submit_plan", [strategy, snapshot.batch.revision, reason, snapshot.algorithm_version], _t("方案已提交审批。")
+            "action_submit_plan", [strategy, snapshot.batch.revision, reason, snapshot.algorithm_version], _t("Plan submitted for approval.")
         );
     }
 
@@ -228,20 +241,35 @@ export class AllocationWorkbench extends Component {
         if (this.busy || this.state.requiresRefresh || !this.canApprove(plan)) {
             return;
         }
-        await this.applyPlanChange("action_approve_plan", [plan.id], _t("方案已批准。审批结果已记入方案历史。"));
+        await this.applyPlanChange("action_approve_plan", [plan.id], _t("Plan approved and recorded in the plan history."));
     }
 
     async applyPlanChange(method, params, success) {
+        return this.sendOperation({ method, params, success, batchId: this.state.batchId, key: operationId() });
+    }
+
+    async retryOperation() {
+        if (!this.busy && this.state.pendingOperation) {
+            await this.sendOperation(this.state.pendingOperation);
+        }
+    }
+
+    async sendOperation(operation) {
         this.state.writing = true;
         this.state.notice = "";
         this.state.writeError = "";
         try {
-            await this.orm.call(BATCH_MODEL, method, [[this.state.batchId], ...params]);
+            const { batchId, method, params, key, success } = operation;
+            await this.orm.call(BATCH_MODEL, method, [[batchId], ...params, key]);
+            this.state.pendingOperation = null;
             this.state.notice = success;
             this.state.reason = "";
         } catch (error) {
-            this.state.writeError = failureMessage(error, _t("未能确认操作结果。请重新试算，核对方案记录后再继续。"));
-            // 网络中断可能发生在服务端写入之后。读回批次，才能安全决定是否再次提交。
+            // A transport failure can follow a commit. Resend exactly the same operation and key.
+            const rejected = ["odoo.exceptions.AccessError", "odoo.exceptions.UserError", "odoo.exceptions.ValidationError"]
+                .includes(error?.data?.name);
+            this.state.pendingOperation = rejected ? null : operation;
+            this.state.writeError = failureMessage(error, _t("The server response was lost. Retry the same operation to recover its result."));
             this.state.requiresRefresh = true;
         } finally {
             this.state.writing = false;
@@ -251,12 +279,39 @@ export class AllocationWorkbench extends Component {
         }
     }
 
+    async quoteSupply() {
+        const { snapshot, supplyQty } = this.state;
+        const quantity = Number(supplyQty);
+        if (this.state.quotingSupply || !snapshot) {
+            return;
+        }
+        this.state.supplyQuote = null;
+        if (!supplyQty.trim() || !Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647) {
+            this.state.supplyError = _t("Enter a whole number between 0 and 2,147,483,647.");
+            return;
+        }
+        this.state.quotingSupply = true;
+        this.state.supplyError = "";
+        try {
+            const quote = await this.orm.call(
+                BATCH_MODEL, "quote_supply", [[snapshot.batch.id], quantity, snapshot.batch.revision, snapshot.algorithm_version]
+            );
+            if (this.state.snapshot === snapshot) {
+                this.state.supplyQuote = quote;
+            }
+        } catch (error) {
+            this.state.supplyError = failureMessage(error, _t("Could not calculate the supply scenario. Refresh the batch and retry."));
+        } finally {
+            this.state.quotingSupply = false;
+        }
+    }
+
     openOrder(id) {
-        return this.openRecord("allocation.demand", id, _t("订单需求"));
+        return this.openRecord("allocation.demand", id, _t("Order Demand"));
     }
 
     openPlan(id) {
-        return this.openRecord("allocation.plan", id, _t("方案快照"));
+        return this.openRecord("allocation.plan", id, _t("Plan Snapshot"));
     }
 
     openRecord(model, id, name) {

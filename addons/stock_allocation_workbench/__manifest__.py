@@ -1,10 +1,10 @@
 {
     # 显示在 Odoo Apps 和运行日志中的模块名称。
-    "name": "缺货分配工作台",
+    "name": "Allocation Workbench",
     # 对齐 Odoo 18，后三段记录这个作品的版本。
-    "version": "18.0.2.0.0",
+    "version": "18.0.3.0.0",
     "category": "Operations",
-    "summary": "并排比较订单分配与齐套上界，解释差异并审批留痕",
+    "summary": "Compare order allocations and completion bounds, explain differences and record approvals",
     "license": "LGPL-3",
     # 标准联系人和 Odoo Web 提供当前完整演示需要的运行环境。
     "depends": ["base", "web"],

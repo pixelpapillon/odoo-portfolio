@@ -1,8 +1,8 @@
 {
     # 在应用列表识别同一路径下的第二个 addon。
-    "name": "房源工作台 | Estate Desk",
+    "name": "Estate Desk",
     # 在模块说明中描述用户可直接完成的操作。
-    "summary": "查看带看安排和待确认报价",
+    "summary": "View appointments and offers awaiting approval",
     # 第一位版本对应运行目标 Odoo 18。
     "version": "18.0.1.1.0",
     # 模块在 Apps 按 Sales 归类，源码沿用业务模块的 LGPL 授权。

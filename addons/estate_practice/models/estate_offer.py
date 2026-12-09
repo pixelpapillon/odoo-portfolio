@@ -7,27 +7,29 @@ from odoo.exceptions import UserError, ValidationError
 class EstatePropertyOffer(models.Model):
     # 报价是独立业务对象，每条只归属一套房产。
     _name = "estate.property.offer"  # 定义当前模块使用的报价技术模型。
-    _description = "房产报价"  # 供菜单、权限和提示辨认的名称。
+    _description = "Offers"  # 供菜单、权限和提示辨认的名称。
+    _check_company_auto = True
     _order = "price desc, id desc"  # 高价优先，金额相同时按最近记录排列。
 
     # 计算字段为搜索、引用和 Owl 队列提供可读且可存储的标题。
-    name = fields.Char(string="报价名称", compute="_compute_name", store=True)
+    name = fields.Char(string="Offer Name", compute="_compute_name", store=True)
     property_id = fields.Many2one(
-        "estate.property", string="房产", required=True, index=True, ondelete="cascade",
+        "estate.property", string="Property", required=True, index=True, ondelete="cascade", check_company=True,
     )
-    buyer_id = fields.Many2one("res.partner", string="报价客户", required=True, ondelete="restrict")  # 引用现有客户并保护报价历史。
+    buyer_id = fields.Many2one("res.partner", string="Buyer", required=True, ondelete="restrict", check_company=True)  # 引用现有客户并保护报价历史。
+    company_id = fields.Many2one(related="property_id.company_id", store=True, index=True)
     agent_id = fields.Many2one(
-        related="property_id.agent_id", string="经纪人", store=True, index=True,
+        related="property_id.agent_id", string="Agent", store=True, index=True,
     )
-    price = fields.Float(string="报价金额", required=True)  # 作为成交价和最高有效报价的输入。
+    price = fields.Float(string="Offer Price", required=True)  # 作为成交价和最高有效报价的输入。
     state = fields.Selection(
-        [("draft", "草稿"), ("submitted", "已提交"),
-         ("accepted", "已接受"), ("rejected", "已拒绝")],
-        string="状态", default="draft", required=True, readonly=True, copy=False, index=True,
+        [("draft", "Draft"), ("submitted", "Submitted"),
+         ("accepted", "Accepted"), ("rejected", "Rejected")],
+        string="Status", default="draft", required=True, readonly=True, copy=False, index=True,
     )
 
     _sql_constraints = [
-        ("estate_offer_price_positive", "CHECK (price > 0)", "报价金额必须大于零。"),
+        ("estate_offer_price_positive", "CHECK (price > 0)", "The offer price must be greater than zero."),
     ]
 
     def init(self):
@@ -40,7 +42,7 @@ class EstatePropertyOffer(models.Model):
     @api.constrains("price")
     def _check_finite_price(self):
         if any(not isfinite(offer.price) for offer in self):
-            raise ValidationError(_("报价金额必须是有限数字。"))
+            raise ValidationError(_("The offer price must be a finite number."))
 
     @api.depends("property_id.name", "buyer_id.name")  # 关联房产或报价人改名时重新生成标题。
     def _compute_name(self):
@@ -56,16 +58,22 @@ class EstatePropertyOffer(models.Model):
         default_property_id = self.default_get(["property_id"]).get("property_id")  # 接收从房产智能按钮进入时的默认房产。
         prepared = []  # 准备批量交给 ORM 的报价字典。
         for values in vals_list:
-            if values.get("state", "draft") != "draft" or "agent_id" in values:
-                raise UserError(_("新报价必须为草稿，经纪人由房产决定。"))
+            if values.get("state", "draft") != "draft" or {"agent_id", "company_id"}.intersection(values):
+                raise UserError(_("New offers must be drafts. The property determines the assigned agent."))
             prepared.append(dict(values, state="draft"))  # 显式固定初态，忽略越权的上下文预设。
         property_ids = [values.get("property_id", default_property_id) for values in prepared]  # 取得本批报价实际指向的房产。
         properties = self.env["estate.property"].browse([property_id for property_id in property_ids if property_id])  # 将 IDs 转为父模型记录集。
         properties._lock_workflow()  # 锁定同一房产，和该房产的成交等操作串行。
         if any(property_record.state != "listed" for property_record in properties):  # 报价只能加入仍在挂牌的房产。
-            raise UserError(_("只有挂牌房产可以新建报价。"))
+            raise UserError(_("Create offers for listed properties only."))
+        property_model = self.env["estate.property"]
+        for values, property_id in zip(prepared, property_ids):
+            property_record = property_model.browse(property_id)
+            # Pin derived defaults to the authorized property, including partner/company rule checks.
+            values.update(property_id=property_id, company_id=property_record.company_id.id,
+                          agent_id=property_record.agent_id.id)
         offers = super().create(prepared)
-        properties._touch_offer_revision()
+        properties._touch_workflow_revision()
         return offers
 
     def _lock_and_read_workflow(self, operation="write"):
@@ -79,14 +87,14 @@ class EstatePropertyOffer(models.Model):
 
     def write(self, values):
         properties = self._lock_and_read_workflow()  # 在本次业务事务中核查最新房产状态。
-        if {"state", "property_id", "agent_id"}.intersection(values):  # 防止导入或 RPC 直接绕过状态与归属控制。
-            raise UserError(_("请使用业务按钮变更状态。房产和经纪人由原报价决定。"))
+        if {"state", "property_id", "agent_id", "company_id"}.intersection(values):  # 防止导入或 RPC 直接绕过状态与归属控制。
+            raise UserError(_("Use the offer actions to change status. The original offer determines its property and agent."))
         if any(offer.state != "draft" for offer in self) or any(
             property_record.state != "listed" for property_record in properties
         ):
-            raise UserError(_("只有挂牌房产的草稿报价可以修改。"))
+            raise UserError(_("Edit draft offers for listed properties only."))
         result = super().write(values)
-        properties._touch_offer_revision()
+        properties._touch_workflow_revision()
         return result
 
     @api.ondelete(at_uninstall=False)  # 卸载模块时跳过这项业务删除限制。
@@ -94,29 +102,34 @@ class EstatePropertyOffer(models.Model):
         # 保留已进入审核流程的所有报价，支持事后回看。
         properties = self._lock_and_read_workflow("unlink")
         if any(offer.state != "draft" for offer in self):  # 已经送审的报价必须留下历史。
-            raise UserError(_("只能删除草稿报价。"))
+            raise UserError(_("Delete draft offers only."))
         # 在同一事务锁定并更新快照版本；之后删除失败时修订会一并回滚。
-        properties._touch_offer_revision()
+        properties._touch_workflow_revision()
 
     def action_submit(self):
         properties = self._lock_and_read_workflow()  # 在本次业务事务中核查最新房产状态。
         if any(offer.state != "draft" for offer in self) or any(
             property_record.state != "listed" for property_record in properties
         ):
-            raise UserError(_("只有挂牌房产的草稿报价可以提交。"))
+            raise UserError(_("Submit draft offers for listed properties only."))
         result = super().write({"state": "submitted"})
-        properties._touch_offer_revision()
+        properties._touch_workflow_revision()
         return result
 
-    def action_accept(self):
+    def action_accept(self, request_id=None):
         # 单笔接受便于用户核对成交价，角色限定也在服务器执行。
         self.ensure_one()  # 每次接受动作只选择一笔报价。
         self.env["estate.property"]._check_estate_manager()  # 经理角色校验在服务端完成。
         property_record = self._lock_and_read_workflow()  # 使用父记录统一协调并发审核。
+        if property_record._request_receipt("accept", request_id, self):
+            return True
+        if self.state == "accepted" and property_record.state in ("offer_accepted", "sold") and property_record.accepted_offer_id == self:
+            property_record._save_request_receipt("accept", request_id, self)
+            return True
         if self.state != "submitted" or property_record.state != "listed" or property_record.accepted_offer_id:  # 要求报价已送审，且房产仍挂牌、未选定成交报价。
-            raise UserError(_("只能接受挂牌房产尚未成交的已提交报价。"))
+            raise UserError(_("Accept submitted offers for listed properties that have no completed deal."))
         if not isfinite(self.price):
-            raise ValidationError(_("历史报价金额无效，请拒绝报价后重新录入。"))
+            raise ValidationError(_("The saved offer price is invalid. Reject it and enter a new offer."))
 
         # 原子地接受当前报价、关闭竞争报价，同时把审计依据写回房产。
         competitors = self.search([
@@ -129,6 +142,7 @@ class EstatePropertyOffer(models.Model):
         property_record._set_workflow_state(
             ("listed",), "offer_accepted", selling_price=self.price, accepted_offer_id=self.id,  # 在房产上保留来源报价和实际成交价。
         )
+        property_record._save_request_receipt("accept", request_id, self)
         return True  # 通知按钮调用者本次审核成功。
 
     def action_reject(self):
@@ -136,7 +150,15 @@ class EstatePropertyOffer(models.Model):
         self.env["estate.property"]._check_estate_manager()  # 经理角色校验在服务端完成。
         properties = self._lock_and_read_workflow()  # 在检查送审状态前锁定所属房产。
         if any(offer.state != "submitted" for offer in self):
-            raise UserError(_("只有已提交报价可以拒绝。"))
+            raise UserError(_("Reject submitted offers only."))
         result = super().write({"state": "rejected"})
-        properties._touch_offer_revision()
+        properties._touch_workflow_revision()
         return result
+
+    @api.model
+    def _reject_active_for_properties(self, properties):
+        # Property lifecycle holds the shared parent lock; historical rows stay readable.
+        active = self.search([
+            ("property_id", "in", properties.ids), ("state", "in", ("draft", "submitted")),
+        ])
+        return super(EstatePropertyOffer, active).write({"state": "rejected"})

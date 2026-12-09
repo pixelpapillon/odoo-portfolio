@@ -1,0 +1,12 @@
+<odoo>
+    <record id="execution_company_rule" model="ir.rule">
+        <field name="name">Inventory allocation executions in active companies</field>
+        <field name="model_id" ref="model_allocation_stock_execution"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="execution_line_company_rule" model="ir.rule">
+        <field name="name">Inventory allocation execution lines in active companies</field>
+        <field name="model_id" ref="model_allocation_stock_execution_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

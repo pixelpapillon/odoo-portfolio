@@ -191,3 +191,136 @@ class TestEstatePractice(TransactionCase):
                     self._make_offer(self.agent, property_record, raw_value)
         self.assertEqual(property_record.expected_price, 550000)
         self.assertFalse(property_record.offer_ids)
+
+    def _make_visit(self, property_record, name="Schedule visit for lifecycle"):
+        return property_record.env["estate.property.visit"].create({
+            "name": name, "property_id": property_record.id, "start_at": self.visit_start,
+        })
+
+    def test_sale_preserves_completed_visits_and_closes_scheduled_after_acceptance(self):
+        property_record = self._make_listed_property(self.agent, "Sold property lifecycle")
+        booked = self._make_visit(property_record)
+        done = self._make_visit(property_record)
+        done.action_mark_done()
+        offer = self._make_offer(self.agent, property_record, 520000)
+        offer.action_submit()
+        manager_property = property_record.with_user(self.manager)
+        manager_offer = offer.with_user(self.manager)
+
+        self.assertTrue(manager_offer.action_accept(request_id="accept-p0"))
+        self.assertTrue(manager_offer.action_accept(request_id="accept-p0"))
+        self.assertEqual(booked.state, "scheduled")
+        with self.assertRaises(UserError):
+            manager_property.action_mark_sold(request_id="accept-p0")
+
+        self.assertTrue(manager_property.action_mark_sold(request_id="sale-p0"))
+        self.assertTrue(manager_property.action_mark_sold(request_id="sale-p0"))
+        self.assertTrue(manager_offer.action_accept())
+        self.assertEqual((property_record.state, booked.state, done.state, offer.state), (
+            "sold", "cancelled", "done", "accepted",
+        ))
+        receipts = manager_property.env["estate.workflow.request"].search([("property_id", "=", property_record.id)])
+        self.assertEqual(set(receipts.mapped("operation")), {"accept", "sold"})
+        self.assertEqual(receipts.actor_id, self.manager)
+        with self.assertRaises(AccessError):
+            offer.action_accept(request_id="accept-p0")
+
+    def test_cancel_closes_live_children_without_removing_history(self):
+        property_record = self._make_listed_property(self.agent, "Cancelled property lifecycle")
+        pending = self._make_offer(self.agent, property_record, 570000)
+        draft = self._make_offer(self.agent, property_record, 580000)
+        pending.action_submit()
+        booked = self._make_visit(property_record)
+        done = self._make_visit(property_record)
+        done.action_mark_done()
+
+        manager_property = property_record.with_user(self.manager)
+        self.assertTrue(manager_property.action_cancel(request_id="cancel-p0"))
+        self.assertTrue(manager_property.action_cancel(request_id="cancel-p0"))
+        self.assertTrue(manager_property.action_cancel())
+        self.assertEqual((property_record.state, pending.state, draft.state, booked.state, done.state), (
+            "cancelled", "rejected", "rejected", "cancelled", "done",
+        ))
+        self.assertEqual(property_record.highest_offer, 0)
+        self.assertEqual((property_record.offer_count, property_record.visit_count), (2, 2))
+        with self.assertRaises(UserError):
+            manager_property.action_mark_sold()
+
+    def test_company_rules_cover_property_visits_offers_and_request_receipts(self):
+        main = self.env.company
+        branch = self.env["res.company"].create({"name": "Estate Test Other Company"})
+        self.manager.write({"company_ids": [Command.link(branch.id)]})
+        main_property = self._make_listed_property(self.agent, "Main company lifecycle")
+        branch_env = self.property_model.with_user(self.manager).with_context(allowed_company_ids=[branch.id])
+        branch_property = branch_env.create({"name": "Branch company property", "expected_price": 490000})
+        branch_property.action_list()
+        visit = self._make_visit(branch_property)
+        offer = self._make_offer(self.manager, branch_property, 480000)
+        self.assertEqual(visit.company_id, branch)
+        self.assertEqual(offer.company_id, branch)
+
+        branch_property.action_cancel(request_id="branch-cancel")
+        receipt = branch_env.env["estate.workflow.request"].search([("property_id", "=", branch_property.id)])
+        self.assertEqual(receipt.company_id, branch)
+        for record, field_name in (
+            (branch_property, "name"), (visit, "name"), (offer, "price"), (receipt, "operation"),
+        ):
+            with self.assertRaises(AccessError):
+                record.with_user(self.manager).with_context(allowed_company_ids=[main.id]).read([field_name])
+        both = self.property_model.with_user(self.manager).with_context(allowed_company_ids=[main.id, branch.id])
+        self.assertEqual(both.search_count([("id", "in", [main_property.id, branch_property.id])]), 2)
+        hidden_contact = self.env["res.partner"].create({"name": "Branch customer", "company_id": branch.id})
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            main_property.with_user(self.manager).write({"customer_id": hidden_contact.id})
+        with self.assertRaises(UserError):
+            main_property.with_user(self.manager).write({"company_id": branch.id})
+
+    def test_protected_defaults_and_sudo_receipt_context(self):
+        property_record = self.property_model.with_user(self.agent).with_context(
+            default_state="sold", default_selling_price=999, default_highest_offer=999, default_offer_revision=99,
+        ).create({"name": "Default isolation lifecycle", "expected_price": 550000})
+        self.assertEqual((property_record.state, property_record.selling_price, property_record.highest_offer,
+                          property_record.offer_revision), ("draft", 0, 0, 0))
+        with self.assertRaises(UserError):
+            property_record.write({"highest_offer": 999})
+
+        property_record.action_list()
+        injected = {
+            "default_agent_id": self.other_agent.id, "default_state": "accepted",
+            "default_company_id": False,
+        }
+        offer = self.offer_model.with_user(self.agent).with_context(**injected).create({
+            "property_id": property_record.id, "buyer_id": self.buyer.id, "price": 520000,
+        })
+        visit = self.visit_model.with_user(self.agent).with_context(**injected).create({
+            "property_id": property_record.id, "name": "Derived visit", "start_at": self.visit_start,
+        })
+        self.assertEqual((offer.agent_id, visit.agent_id), (self.agent, self.agent))
+        self.assertEqual((offer.company_id, visit.company_id), (property_record.company_id, property_record.company_id))
+        self.assertEqual((offer.state, visit.state), ("draft", "scheduled"))
+        offer.action_submit()
+        manager_offer = offer.with_user(self.manager).with_context(
+            default_operation="cancel", default_request_key="ignored", default_actor_id=self.agent.id,
+            default_company_id=False,
+        )
+        self.assertTrue(manager_offer.action_accept(request_id="clean-context"))
+        receipt = self.env["estate.workflow.request"].search([("property_id", "=", property_record.id)])
+        self.assertEqual((receipt.request_key, receipt.operation, receipt.actor_id), (
+            "clean-context", "accept", self.manager,
+        ))
+
+    def test_terminal_changes_and_receipt_roll_back_together(self):
+        property_record = self._make_listed_property(self.agent, "Rollback property lifecycle")
+        visit = self._make_visit(property_record)
+        offer = self._make_offer(self.agent, property_record, 540000)
+        offer.action_submit()
+        manager_property = property_record.with_user(self.manager)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            manager_property.action_cancel(request_id="cancel-rollback")
+            # A caller can still fail before committing the outer transaction.
+            raise ValidationError("Abort the surrounding business transaction")
+
+        self.assertEqual((property_record.state, visit.state, offer.state), ("listed", "scheduled", "submitted"))
+        self.assertFalse(self.env["estate.workflow.request"].search([
+            ("property_id", "=", property_record.id), ("request_key", "=", "cancel-rollback"),
+        ]))

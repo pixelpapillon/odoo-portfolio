@@ -90,3 +90,62 @@ def test_forced_order_threshold_against_exhaustive_cost(case):
         minimum = min(feasible_costs)
         assert row["forced_full_minimum_units"] == minimum
         assert row["forced_full_extra_units"] == max(0, minimum - capacity)
+
+
+@settings(max_examples=180, deadline=None, derandomize=True)
+@given(allocation_inputs(), st.integers(0, 600))
+def test_prepared_supply_quote_matches_fresh_calculation(case, alternate):
+    demands, capacity = case
+    prepared = engine["PreparedAllocation"](demands)
+    first = prepared.quote(capacity)
+    assert prepared.quote(alternate) == compare_allocation(demands, alternate)
+    assert prepared.quote(capacity) == first
+    assert first == compare_allocation(demands, capacity)
+
+
+proof = runpy.run_path(SOURCE.with_name("proof.py"))
+
+
+def _frozen_case(demands, capacity):
+    rows = [
+        dict(row, reference=f"SO-{row['id']}", partner="Fixture", promised_date=row["promised_date"].isoformat(),
+             ordered_at=row["ordered_at"].isoformat(sep=" "))
+        for row in demands
+    ]
+    inputs = {
+        "schema": 1, "algorithm_version": "2", "source": {"kind": "manual"},
+        "batch": {"id": 1, "revision": 1, "company_id": 1, "name": "Fixture", "sku": "SKU",
+                  "warehouse": "W", "available_qty": capacity, "unit": "whole_unit"},
+        "demands": rows,
+    }
+    return inputs, *compare_allocation(rows, capacity)
+
+
+@settings(max_examples=180, deadline=None, derandomize=True)
+@given(allocation_inputs())
+def test_independent_verifier_accepts_valid_evidence(case):
+    demands, capacity = case
+    if not demands:
+        return
+    inputs, totals, rows = _frozen_case(demands, capacity)
+    digest = proof["seal_snapshot"](inputs, totals, rows, "complete")
+    assert proof["verify_snapshot"](inputs, totals, rows, "complete", digest) is None
+
+
+def test_verifier_rejects_redigested_but_incorrect_lexicographic_choice():
+    demands = [
+        {"id": i, "quantity": 5, "priority": 0, "ordered_at": datetime(2026, 1, 1),
+         "promised_date": date(2026, 2, i)}
+        for i in (1, 2)
+    ]
+    inputs, totals, rows = _frozen_case(demands, 5)
+    digest = proof["seal_snapshot"](inputs, totals, rows, "complete")
+    # Keep conservation, full count, and completion units correct, but fully serve the later order.
+    for key in ("complete", "complete_rank", "complete_remaining", "complete_shortage"):
+        rows[0][key], rows[1][key] = rows[1][key], rows[0][key]
+    assert proof["verify_snapshot"](inputs, totals, rows, "complete", digest) == "digest"
+    forged_digest = proof["seal_snapshot"](inputs, totals, rows, "complete")
+    assert proof["verify_snapshot"](inputs, totals, rows, "complete", forged_digest) == "lexicographic"
+    bad_bound = dict(totals, complete_upper_bound=2)
+    forged_digest = proof["seal_snapshot"](inputs, bad_bound, rows, "complete")
+    assert proof["verify_snapshot"](inputs, bad_bound, rows, "complete", forged_digest) == "bounds_or_totals"

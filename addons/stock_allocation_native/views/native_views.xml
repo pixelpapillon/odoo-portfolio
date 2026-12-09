@@ -1,0 +1,87 @@
+<odoo>
+    <record id="view_native_import" model="ir.ui.view">
+        <field name="name">allocation.stock.import.form</field>
+        <field name="model">allocation.stock.import</field>
+        <field name="arch" type="xml">
+            <form string="Import Sales Deliveries">
+                <group>
+                    <field name="warehouse_id"/>
+                    <field name="product_id"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import Batch" class="btn-primary"/>
+                    <button string="Discard" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_native_import" model="ir.actions.act_window">
+        <field name="name">Import Sales Deliveries</field>
+        <field name="res_model">allocation.stock.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <menuitem id="menu_native_import" name="Import Sales Deliveries" parent="stock_allocation_workbench.menu_allocation_root"
+              action="action_native_import" sequence="5" groups="stock_allocation_workbench.group_allocation_manager"/>
+    <record id="view_native_batch" model="ir.ui.view">
+        <field name="name">allocation.batch.native.form</field>
+        <field name="model">allocation.batch</field>
+        <field name="inherit_id" ref="stock_allocation_workbench.view_allocation_batch_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='available_qty']" position="after">
+                <field name="native_product_id" invisible="not native_product_id"/>
+                <field name="native_warehouse_id" invisible="not native_warehouse_id"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_native_plan" model="ir.ui.view">
+        <field name="name">allocation.plan.native.form</field>
+        <field name="model">allocation.plan</field>
+        <field name="inherit_id" ref="stock_allocation_workbench.view_allocation_plan_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <button name="action_open_native_execution" type="object" string="Reserve in Inventory"
+                        class="btn-primary" invisible="state != 'approved' or not native_source"
+                        groups="stock_allocation_workbench.group_allocation_manager"
+                        confirm="Reserve these quantities on the linked sales deliveries?"/>
+            </xpath>
+            <xpath expr="//form/sheet" position="inside">
+                <field name="native_source" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_native_execution" model="ir.ui.view">
+        <field name="name">allocation.stock.execution.form</field>
+        <field name="model">allocation.stock.execution</field>
+        <field name="arch" type="xml">
+            <form string="Inventory Execution" create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_release" type="object" string="Release Reservations"
+                            invisible="status != 'reserved'"
+                            confirm="Release these reservations? Any split demand remains on the original delivery."/>
+                    <field name="status" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="plan_id"/>
+                            <field name="company_id"/>
+                            <field name="executed_by"/>
+                        </group>
+                        <group>
+                            <field name="released_by"/>
+                            <field name="released_at"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list create="0" edit="0" delete="0">
+                            <field name="move_id"/>
+                            <field name="residual_move_id"/>
+                            <field name="reserved_qty"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

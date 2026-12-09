@@ -43,7 +43,7 @@ FILTER-X3 的订单需求是 55、40、40、25，交期为 A、B、C、D。两�
 
 - PostgreSQL 空库安装后，Odoo 事务测试验证三种方案、ACL、版本过期、提交重发去重、审批、需求冻结与旧快照回读。
 - 独立穷举覆盖 **4,008 个**库存场景，遍历 1–5 单、每单 1–3 件以及从零到总需求多一件的每个库存值。每个场景通过枚举全部子集回答「最多可齐套几单」和「同数量下最早的单是谁」，还校验总分配与逐单数量上下界。不借用被测算法的排序队列和树。 [Odoo 回归](../addons/stock_allocation_workbench/tests/test_allocation_workbench.py)
-- 另用 Hypothesis 独立生成 580 个示例的测试预算，验证守恒、确定性、库存阶梯和指定订单的最低库存。实际运行通过三个性质测试。 [性质测试](../tests/test_allocation_properties.py)
+- Hypothesis 覆盖守恒、确定性、库存阶梯、指定订单的最低库存、复用队列与冷启动试算等价以及独立证据验算。另用构造样本验证，齐套数量正确但完整满足了晚交期单的伪造结果，即使重算摘要也会拒绝。 [性质测试](../tests/test_allocation_properties.py)
 
 复现实验，在项目目录执行。
 
@@ -68,3 +68,17 @@ python3 scripts/bench_allocation.py
 批次先校验行级权限，再以稳定顺序锁定父行。改动仓库、库存或需求会推动输入版本。审批端检查方案属于同批次、仍待审批且版本等于当前批次。提交携带预览的算法版本。窗口掉线后用相同账号、版本、策略和理由重发，从仍待审批的历史中返回原 ID；同时提交和审批由父行写入、PostgreSQL 重试以及唯一已批准方案索引共同守住。
 
 V2 新方案保存三套计算和版本。V1 已审批记录继续显示冻结的两套方案和当时客户名；V1 已提交记录仍可在输入版本有效时按原快照审批。普通用户对方案与明细只读。即使以提升权限走模型公开的 `write` 或 `unlink`，也会拦截覆盖历史的操作，状态更新由批次校验后的内部方法完成。已审批时，业务批次与其需求冻结；V1 升级前后仍可对照同一条原始结果。 [批次和审批](../addons/stock_allocation_workbench/models/allocation_batch.py) · [历史快照](../addons/stock_allocation_workbench/models/allocation_plan.py)
+
+### 请求回执与公司范围
+
+工作台给创建方案和采用方案发独立 UUID。服务器持有批次行锁，在当前用户仍有写权限并通过公司规则后查询回执。键由批次、实际调用者、动作和 UUID 组成。相同键与相同载荷返回原方案编号，即使输入已更新或方案已批准、被替代。相同键更换载荷会报错。方案和回执在同一数据库事务提交。原生调用保留可选 UUID 和已有兼容行为。网页收到不确定的通讯结果时，可在当前页面按「重试上一次操作」，沿用同一份请求。 [提交与批准](../addons/stock_allocation_workbench/models/allocation_batch.py) · [请求账本](../addons/stock_allocation_workbench/models/allocation_request.py)
+
+批次从新增时归入当前所选公司，计划员还需拥有该批次。审批人能访问所选授权公司内的其他负责人批次。需求、方案和明细沿父记录使用同样的公司规则。升级时，旧批次归入迁移环境的默认公司，即 Odoo 超级管理员的默认公司。历史数字和审批内容保持原样。原先混在旧库中的多公司批次，需要在升级前根据真实归属制定映射。仅凭旧批次的仓库文本推断公司容易分错。数据库管理员可在备份副本验证归属后，按组织映射调整迁移。 [公司规则](../addons/stock_allocation_workbench/security/allocation_security.xml) · [升级脚本](../addons/stock_allocation_workbench/migrations/18.0.3.0.0/pre-migration.py)
+
+### 从冻结证据验算
+
+新方案保存提交时的批次名、SKU、库存来源、公司、整数件数、逐单输入、算法版本及三种方案输出。证据 SHA-256 绑定规范化 JSON 和分配规则标识。打开原生方案，点击「验算证据」，独立验证器从冻结输入重算齐套上界、排位、余量和逐单反事实。验证器用 Fenwick 树逐个核对交期顺序中的选取是否能达到齐套上界，最后核对逐单存储明细。给结果重新算摘要仍不能通过数学检验。早于证据格式的方案可按旧快照读取和审批，界面会说明它缺少可验算证据。摘要支持完整性检查，具备数据库写权限的操作者若同时更改输入并生成一致的新证据，仍需依赖额外的可信签名或外部日志发现。 [证据校验](../addons/stock_allocation_workbench/models/proof.py) · [原生验算入口](../addons/stock_allocation_workbench/models/allocation_plan.py)
+
+### 只改变库存的精确试算
+
+打开规划中的批次，可输入一个替代库存数量。服务器复用同一批需求的三种排序、需求前缀和初始树索引，对原库存和替代库存分别精确试算。每次查询的可变树独立，因此不会污染下一次结果。复杂度仍由逐单选取决定，为 $O(n\log n)$。这个操作不会写库存、创建方案或改变输入版本。界面列出新增齐套、失去齐套、被移走的件数和变动订单。库存由 3 提升至 4 时，先到期的 3 件单可能失去齐套，2 张 2 件单新获齐套。多出 1 件会伴随 3 件重新分配。 [准备队列与查询](../addons/stock_allocation_workbench/models/allocation.py) · [精确试算入口](../addons/stock_allocation_workbench/models/allocation_batch.py)

@@ -4,7 +4,7 @@ set -euo pipefail
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root_dir"
 
-baseline_ref="${ODOO_BASELINE_REF:-e02d13b23d0d23d750f2b4449cc5dcbeaed0d62c}"
+baseline_ref="${ODOO_BASELINE_REF:-ee3bf725cf3aeb1a8b0f5430d6b5943f5db458c4}"
 baseline_dir="$(mktemp -d)"
 evidence_dir="${ODOO_EVIDENCE_DIR:-.verification}"
 mkdir -p "$evidence_dir"
@@ -42,6 +42,10 @@ ODOO_ADDONS_DIR="$baseline_dir/addons" docker compose run --rm -T --no-deps \
 ODOO_ADDONS_DIR="$baseline_dir/addons" docker compose run --rm -T --no-deps \
     -e ODOO_PORTFOLIO_VERIFY_PHASE -e ODOO_PORTFOLIO_DEMO_PASSWORD \
     odoo odoo shell --no-http -d odoo_portfolio < scripts/verify_upgrade.py
+export ODOO_ESTATE_LIFECYCLE_PHASE=baseline
+ODOO_ADDONS_DIR="$baseline_dir/addons" docker compose run --rm -T --no-deps \
+    -e ODOO_ESTATE_LIFECYCLE_PHASE odoo odoo shell --no-http -d odoo_portfolio \
+    < scripts/verify_estate_lifecycle.py 2>&1 | tee "$evidence_dir/estate-legacy-fixtures.log"
 docker compose run --rm -T --no-deps odoo --no-http --stop-after-init \
     -d odoo_portfolio -u "$modules" 2>&1 | tee "$evidence_dir/upgrade.log"
 docker compose run --rm -T --no-deps -e ODOO_PORTFOLIO_DEMO_PASSWORD \
@@ -53,9 +57,19 @@ docker compose run --rm -T --no-deps -e ODOO_PORTFOLIO_VERIFY_PHASE \
     2>&1 | tee "$evidence_dir/upgrade-check.log"
 grep -Fq 'Upgrade verified the historical FIFO approval' "$evidence_dir/upgrade-check.log"
 
+for phase in upgraded concurrency; do
+    ODOO_ESTATE_LIFECYCLE_PHASE="$phase" docker compose run --rm -T --no-deps \
+        -e ODOO_ESTATE_LIFECYCLE_PHASE odoo odoo shell --no-http -d odoo_portfolio \
+        < scripts/verify_estate_lifecycle.py 2>&1 | tee "$evidence_dir/estate-$phase.log"
+done
+grep -Fq 'Estate lifecycle upgrade verified' "$evidence_dir/estate-upgraded.log"
+grep -Fq 'Estate visit race verified' "$evidence_dir/estate-concurrency.log"
+
 # Separate database exercises official Sales and Inventory, using only native reservation operations.
 docker compose run --rm -T --no-deps odoo --no-http --stop-after-init --without-demo=all \
-    -d portfolio_native_stock -i sale_stock,purchase_stock,mrp 2>&1 | tee "$evidence_dir/native-install.log"
+    -d portfolio_native_stock -i stock_allocation_native,purchase_stock,mrp \
+    --test-tags /stock_allocation_native 2>&1 | tee "$evidence_dir/native-install.log"
+grep -Eq '0 failed, 0 error\(s\) of [1-9][0-9]* tests' "$evidence_dir/native-install.log"
 docker compose run --rm -T --no-deps odoo odoo shell --no-http -d portfolio_native_stock \
     < scripts/probe_odoo_reservation.py 2>&1 | tee "$evidence_dir/native-reservation.log"
 grep -Fq 'Native reservation verified' "$evidence_dir/native-reservation.log"
@@ -69,5 +83,7 @@ if [[ "${1:-}" == --browser ]]; then
         fi
         sleep 2
     done
+    python3 scripts/bench_e2e.py --base-url "$site" --db odoo_portfolio --samples 5 --warmup 2 \
+        --output "$evidence_dir/e2e-performance.json" 2>&1 | tee "$evidence_dir/e2e-performance.log"
     python3 scripts/verify_browser.py "$site" 2>&1 | tee "$evidence_dir/browser.log"
 fi

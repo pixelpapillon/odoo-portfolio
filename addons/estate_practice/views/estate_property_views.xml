@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <odoo>
     <!-- Odoo 18 用 list 声明多条记录的列表。 -->
     <record id="estate_property_view_list" model="ir.ui.view">
@@ -14,8 +14,7 @@
                 <field name="selling_price" optional="hide"/> <!-- 显示已接受报价带来的成交金额。 -->
                 <field name="total_area" optional="hide"/> <!-- 使用室内和花园面积计算结果。 -->
                 <!-- 状态标签用文字传意，颜色辅助识别。 -->
-                <field name="state" widget="badge" decoration-info="state == 'listed'"
-                       decoration-success="state in ('offer_accepted', 'sold')" decoration-muted="state == 'cancelled'"/>
+                <field name="state" widget="badge" decoration-info="state == 'listed'" decoration-success="state in ('offer_accepted', 'sold')" decoration-muted="state == 'cancelled'"/>
             </list>
         </field>
     </record>
@@ -28,32 +27,30 @@
             <form>
                 <header>
                     <!-- type="object" 会调用同名 Python 方法。 -->
-                    <button name="action_list" type="object" string="发布挂牌" class="oe_highlight"
-                            invisible="state != 'draft'"/>
-                    <button name="action_mark_sold" type="object" string="确认成交" class="oe_highlight"
-                            groups="estate_practice.group_estate_manager" invisible="state != 'offer_accepted'"/>
-                    <button name="action_cancel" type="object" string="取消房产"
-                            groups="estate_practice.group_estate_manager" invisible="state not in ('draft', 'listed')"/>
+                    <button name="action_list" type="object" string="List Property" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_mark_sold" type="object" string="Mark as Sold" class="oe_highlight" groups="estate_practice.group_estate_manager" invisible="state != 'offer_accepted'"/>
+                    <button name="action_cancel" type="object" string="Cancel Property" groups="estate_practice.group_estate_manager" invisible="state not in ('draft', 'listed')"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,listed,offer_accepted,sold"/> <!-- 使用模型的真实工作流状态。 -->
                 </header>
                 <sheet>
                     <!-- 智能按钮把当前房产 ID 传给明细动作。 -->
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_visits" type="object" class="oe_stat_button" icon="fa-calendar">
-                            <field name="visit_count" widget="statinfo" string="看房预约"/> <!-- 在预约智能按钮上显示关联数量。 -->
+                            <field name="visit_count" widget="statinfo" string="Visits"/> <!-- 在预约智能按钮上显示关联数量。 -->
                         </button>
                         <button name="action_open_offers" type="object" class="oe_stat_button" icon="fa-tags">
-                            <field name="offer_count" widget="statinfo" string="报价"/> <!-- 在报价智能按钮上显示关联数量。 -->
+                            <field name="offer_count" widget="statinfo" string="Offers"/> <!-- 在报价智能按钮上显示关联数量。 -->
                         </button>
                     </div>
                     <div class="oe_title">
                         <label for="name"/>
-                        <h1><field name="name" placeholder="例如 滨江两居室"/></h1> <!-- 显示可辨认的名称。 -->
+                        <h1><field name="name" placeholder="For example, Riverside two-bedroom"/></h1> <!-- 显示可辨认的名称。 -->
                     </div>
                     <group>
-                        <group string="档案">
+                        <group string="Property Details">
                             <field name="property_type_id"/> <!-- 显示所选房产类型。 -->
-                            <field name="customer_id"/> <!-- 引用内置联系人记录。 -->
+                            <field name="customer_id"/>
+                            <field name="company_id" readonly="id"/> <!-- 引用内置联系人记录。 -->
                             <!-- 经纪人可查看负责人，经理可以重新分配。 -->
                             <field name="agent_id" groups="estate_practice.group_estate_manager"/> <!-- 显示负责这套房产的经纪人。 -->
                             <field name="agent_id" groups="!estate_practice.group_estate_manager" readonly="1"/> <!-- 显示负责这套房产的经纪人。 -->
@@ -62,7 +59,7 @@
                             <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/> <!-- 用标签组件选择多个分类。 -->
                             <field name="active" invisible="1"/> <!-- 提供 Odoo 的档案归档标记。 -->
                         </group>
-                        <group string="价格">
+                        <group string="Pricing">
                             <field name="expected_price"/> <!-- 显示房产的价格预期。 -->
                             <field name="highest_offer"/> <!-- 读取服务端计算的最高有效报价。 -->
                             <field name="selling_price" invisible="state not in ('offer_accepted', 'sold')"/> <!-- 显示已接受报价带来的成交金额。 -->
@@ -71,7 +68,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page name="property_details" string="房产详情">
+                        <page name="property_details" string="Description">
                             <group>
                                 <group>
                                     <field name="bedrooms"/> <!-- 显示卧室数量。 -->
@@ -86,9 +83,9 @@
                                     <field name="garden_orientation" invisible="not garden"/> <!-- 从预设方向中选择花园朝向。 -->
                                 </group>
                             </group>
-                            <field name="description" placeholder="补充房产信息…"/> <!-- 使用说明该对象的多行文本。 -->
+                            <field name="description" placeholder="Add property details…"/> <!-- 使用说明该对象的多行文本。 -->
                         </page>
-                        <page name="visit_history" string="看房预约">
+                        <page name="visit_history" string="Visits">
                             <!-- 这里预览明细；用智能按钮进入完整预约表单。 -->
                             <field name="visit_ids" readonly="1">
                                 <list>
@@ -100,7 +97,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page name="offer_history" string="报价">
+                        <page name="offer_history" string="Offers">
                             <field name="offer_ids" readonly="1">
                                 <list>
                                     <field name="buyer_id"/> <!-- 引用本次出价的客户。 -->
@@ -125,20 +122,19 @@
                 <field name="property_type_id"/> <!-- 显示所选房产类型。 -->
                 <field name="postcode"/> <!-- 保留原样输入的邮编。 -->
                 <field name="agent_id"/> <!-- 显示负责这套房产的经纪人。 -->
-                <filter name="my_properties" string="我负责的房产" domain="[('agent_id', '=', uid)]"/> <!-- 以当前登录用户 ID 过滤负责房产。 -->
+                <filter name="my_properties" string="My Properties" domain="[('agent_id', '=', uid)]"/> <!-- 以当前登录用户 ID 过滤负责房产。 -->
                 <separator/>
-                <filter name="listed" string="挂牌" domain="[('state', '=', 'listed')]"/> <!-- 只显示可安排看房或新报价的挂牌房产。 -->
-                <filter name="sold" string="已成交" domain="[('state', '=', 'sold')]"/> <!-- 查看已经确认成交的房产。 -->
+                <filter name="listed" string="Listed" domain="[('state', '=', 'listed')]"/> <!-- 只显示可安排看房或新报价的挂牌房产。 -->
+                <filter name="sold" string="Sold" domain="[('state', '=', 'sold')]"/> <!-- 查看已经确认成交的房产。 -->
                 <separator/>
                 <!-- &gt;= 经 XML 解析后得到 >=。 -->
                 <!-- 按含边界值的条件筛选期望价格。 -->
-                <filter name="high_expected_price" string="期望价格 ≥ 500,000"
-                        domain="[('expected_price', '&gt;=', 500000)]"/>
-                <filter name="archived" string="已归档" domain="[('active', '=', False)]"/> <!-- 主动查找被标准列表隐藏的归档档案。 -->
-                <group string="分组">
-                    <filter name="group_type" string="房产类型" context="{'group_by': 'property_type_id'}"/> <!-- 按房产类型汇总列表。 -->
-                    <filter name="group_state" string="状态" context="{'group_by': 'state'}"/> <!-- 按当前业务状态汇总列表。 -->
-                    <filter name="group_agent" string="经纪人" context="{'group_by': 'agent_id'}"/> <!-- 按负责人汇总当前有权查看的记录。 -->
+                <filter name="high_expected_price" string="Expected Price ≥ 500,000" domain="[('expected_price', '&gt;=', 500000)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/> <!-- 主动查找被标准列表隐藏的归档档案。 -->
+                <group string="Group By">
+                    <filter name="group_type" string="Property Types" context="{'group_by': 'property_type_id'}"/> <!-- 按房产类型汇总列表。 -->
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/> <!-- 按当前业务状态汇总列表。 -->
+                    <filter name="group_agent" string="Agent" context="{'group_by': 'agent_id'}"/> <!-- 按负责人汇总当前有权查看的记录。 -->
                 </group>
             </search>
         </field>
@@ -146,7 +142,7 @@
 
     <!-- 窗口动作组装模型、视图次序与搜索配置。 -->
     <record id="estate_property_action" model="ir.actions.act_window">
-        <field name="name">房产档案</field> <!-- 显示可辨认的名称。 -->
+        <field name="name">Properties</field> <!-- 显示可辨认的名称。 -->
         <field name="res_model">estate.property</field> <!-- 窗口动作在这个模型上查询记录。 -->
         <field name="view_mode">list,form</field> <!-- 逗号分隔的视图类型决定打开顺序。 -->
         <field name="search_view_id" ref="estate_property_view_search"/> <!-- 装载与该动作配套的搜索视图。 -->
@@ -165,7 +161,7 @@
         </field>
     </record>
     <record id="estate_type_action" model="ir.actions.act_window">
-        <field name="name">房产类型</field> <!-- 显示可辨认的名称。 -->
+        <field name="name">Property Types</field> <!-- 显示可辨认的名称。 -->
         <field name="res_model">estate.property.type</field> <!-- 窗口动作在这个模型上查询记录。 -->
         <field name="view_mode">list</field> <!-- 逗号分隔的视图类型决定打开顺序。 -->
     </record>
@@ -180,7 +176,7 @@
         </field>
     </record>
     <record id="estate_tag_action" model="ir.actions.act_window">
-        <field name="name">房产标签</field> <!-- 显示可辨认的名称。 -->
+        <field name="name">Property Tags</field> <!-- 显示可辨认的名称。 -->
         <field name="res_model">estate.property.tag</field> <!-- 窗口动作在这个模型上查询记录。 -->
         <field name="view_mode">list</field> <!-- 逗号分隔的视图类型决定打开顺序。 -->
     </record>

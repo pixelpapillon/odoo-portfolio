@@ -18,49 +18,49 @@
 
     <!-- 顶层区域使用 Odoo 后台提供的动作分配空间，内容可独立滚动。 -->
     <t t-name="estate_desk.EstateDesk">
-        <section class="o_estate_desk h-100 overflow-auto" aria-label="经纪工作台">
+        <section class="o_estate_desk h-100 overflow-auto" aria-label="Estate Desk">
             <div class="o_estate_desk_content">
                 <!-- 标题和刷新操作位于同一层，刷新后仍能定位到控制按钮。 -->
                 <header class="o_estate_desk_header">
                     <div>
                         <!-- 数据返回后标明使用的是团队范围还是经纪人的个人范围。 -->
-                        <h1 class="o_estate_desk_title">经纪工作台</h1>
+                        <h1 class="o_estate_desk_title">Estate Desk</h1>
                         <p t-if="state.snapshot" class="o_estate_desk_subtitle">
-                            <t t-if="state.snapshot.teamScope">团队的带看和报价</t>
-                            <t t-else="">我负责的带看和报价</t>
+                            <t t-if="state.snapshot.teamScope">Team visits and offers</t>
+                            <t t-else="">My visits and offers</t>
                         </p>
                     </div>
                     <!-- 禁用进行中的刷新，按钮文本同步反馈这一状态。 -->
                     <button type="button" class="btn btn-outline-secondary o_estate_desk_refresh"
                             t-on-click="refresh" t-att-disabled="state.loading">
                         <i class="fa fa-refresh me-1" aria-hidden="true"/>
-                        <t t-if="state.loading">刷新中</t>
-                        <t t-else="">刷新</t>
+                        <t t-if="state.loading">Refreshing</t>
+                        <t t-else="">Refresh</t>
                     </button>
                 </header>
 
                 <!-- 失败使用 alert 立即传达。已有的数据保留，方便继续看清单。 -->
                 <div t-if="state.failed" class="o_estate_desk_error" role="alert">
                     <div>
-                        <strong>工作台加载失败</strong>
-                        <p t-if="state.snapshot">当前显示上次更新的数据。</p>
-                        <p t-else="">点击重试重新加载预约和报价。</p>
+                        <strong>Unable to load the estate desk</strong>
+                        <p t-if="state.snapshot">Showing the last successful update.</p>
+                        <p t-else="">Retry to load visits and offers.</p>
                     </div>
                     <!-- 重试与标题按钮走同一数据加载过程。 -->
-                    <button type="button" class="btn btn-outline-danger" t-ref="retryButton" t-on-click="refresh">重试</button>
+                    <button type="button" class="btn btn-outline-danger" t-ref="retryButton" t-on-click="refresh">Retry</button>
                 </div>
 
                 <!-- 首次还在取数时显示占位，避免把未加载误读成待办为零。 -->
                 <div t-if="!state.snapshot and !state.failed" class="o_estate_desk_loading" role="status">
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"/>
-                    <span>正在加载预约与报价</span>
+                    <span>Loading visits and offers</span>
                 </div>
 
                 <!-- 使用同一批查询结果同时刷新计数、更新时间和预约预览。 -->
                 <t t-if="state.snapshot">
                     <p class="o_estate_desk_updated" aria-live="polite">
-                        <t t-if="state.loading">正在更新工作台数据</t>
-                        <t t-else="">统计时点 <t t-esc="state.snapshot.updatedAt"/> · 点击卡片查看当前清单</t>
+                        <t t-if="state.loading">Updating the estate desk</t>
+                        <t t-else="">Snapshot at <t t-esc="state.snapshot.updatedAt"/> · Open a card to view current records</t>
                     </p>
 
                     <!-- 用 key 关联卡片，绑定父组件方法后子组件能够请求打开原生列表。 -->
@@ -75,9 +75,9 @@
                     </div>
 
                     <!-- 预约预览按开始时间排序，点行可以打开该预约。 -->
-                    <section class="o_estate_desk_agenda" aria-label="接下来的带看">
+                    <section class="o_estate_desk_agenda" aria-label="Upcoming appointments">
                         <header class="o_estate_desk_agenda_header">
-                            <h2>接下来的带看</h2>
+                            <h2>Upcoming appointments</h2>
                         </header>
                         <ul t-if="state.snapshot.visits.length" class="o_estate_desk_agenda_list" role="list">
                             <li t-foreach="state.snapshot.visits" t-as="visit" t-key="visit.id">
@@ -93,7 +93,7 @@
                             </li>
                         </ul>
                         <!-- 空列表说明目前没有即将开始的预约，待办卡仍各自显示计数。 -->
-                        <p t-else="" class="o_estate_desk_empty">暂无尚未开始的带看安排。</p>
+                        <p t-else="" class="o_estate_desk_empty">There are no upcoming visits.</p>
                     </section>
                 </t>
             </div>

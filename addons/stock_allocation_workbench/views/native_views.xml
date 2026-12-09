@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <odoo>
     <!-- 原生清单负责维护库存快照，独立 Owl 页面负责对比与审批。 -->
     <record id="view_allocation_batch_list" model="ir.ui.view">
@@ -9,12 +9,12 @@
                 <field name="name"/>
                 <field name="sku"/>
                 <field name="warehouse"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="available_qty"/>
                 <field name="owner_id"/>
                 <field name="revision" optional="hide"/>
-                <field name="state" widget="badge" decoration-success="state == 'approved'"
-                       decoration-info="state == 'open'"/>
-                <button name="action_open_workbench" type="object" icon="fa-bar-chart" string="进入工作台"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-info="state == 'open'"/>
+                <button name="action_open_workbench" type="object" icon="fa-bar-chart" string="Open Workbench"/>
             </list>
         </field>
     </record>
@@ -24,33 +24,31 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_open_workbench" type="object" string="进入分配工作台"
-                            class="oe_highlight" invisible="not id"/>
+                    <button name="action_open_workbench" type="object" string="Open Allocation Workbench" class="oe_highlight" invisible="not id"/>
                     <field name="state" widget="statusbar" statusbar_visible="open,approved"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
                         <label for="name"/>
-                        <h1><field name="name" readonly="state == 'approved'" placeholder="例如 华东仓补货前分配"/></h1>
+                        <h1><field name="name" readonly="state == 'approved'" placeholder="For example, East warehouse allocation before replenishment"/></h1>
                     </div>
                     <group>
-                        <group string="库存快照">
+                        <group string="Stock Snapshot">
                             <field name="sku" readonly="state == 'approved'"/>
                             <field name="warehouse" readonly="state == 'approved'"/>
                             <field name="available_qty" readonly="state == 'approved'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="id"/>
                         </group>
-                        <group string="负责与审批">
+                        <group string="Owner and Approval">
                             <!-- 界面收起无权限输入项，服务端还会核对真实角色。 -->
-                            <field name="owner_id" groups="stock_allocation_workbench.group_allocation_manager"
-                                   readonly="state == 'approved'"/>
-                            <field name="owner_id" groups="!stock_allocation_workbench.group_allocation_manager"
-                                   readonly="1"/>
+                            <field name="owner_id" groups="stock_allocation_workbench.group_allocation_manager" readonly="state == 'approved'"/>
+                            <field name="owner_id" groups="!stock_allocation_workbench.group_allocation_manager" readonly="1"/>
                             <field name="revision"/>
                             <field name="approved_plan_id" invisible="state != 'approved'"/>
                         </group>
                     </group>
                     <notebook>
-                        <page name="demand" string="订单需求">
+                        <page name="demand" string="Order Demand">
                             <!-- 在批次表单录入订单；保存时模型维护批次输入版本。 -->
                             <field name="demand_ids" readonly="state == 'approved'">
                                 <list editable="bottom">
@@ -63,7 +61,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page name="history" string="方案履历">
+                        <page name="history" string="Plan History">
                             <field name="plan_ids" readonly="1">
                                 <list>
                                     <field name="strategy"/>
@@ -88,19 +86,19 @@
                 <field name="name"/>
                 <field name="sku"/>
                 <field name="warehouse"/>
-                <filter name="mine" string="我负责的批次" domain="[('owner_id', '=', uid)]"/>
+                <filter name="mine" string="My Batches" domain="[('owner_id', '=', uid)]"/>
                 <separator/>
-                <filter name="open" string="规划中" domain="[('state', '=', 'open')]"/>
-                <filter name="approved" string="已采用" domain="[('state', '=', 'approved')]"/>
-                <group string="分组">
-                    <filter name="group_warehouse" string="库存来源" context="{'group_by': 'warehouse'}"/>
-                    <filter name="group_owner" string="负责人" context="{'group_by': 'owner_id'}"/>
+                <filter name="open" string="In Planning" domain="[('state', '=', 'open')]"/>
+                <filter name="approved" string="Adopted" domain="[('state', '=', 'approved')]"/>
+                <group string="Group By">
+                    <filter name="group_warehouse" string="Stock Source" context="{'group_by': 'warehouse'}"/>
+                    <filter name="group_owner" string="Owner" context="{'group_by': 'owner_id'}"/>
                 </group>
             </search>
         </field>
     </record>
     <record id="action_allocation_batches" model="ir.actions.act_window">
-        <field name="name">缺货分配批次</field>
+        <field name="name">Allocation Batch</field>
         <field name="res_model">allocation.batch</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_allocation_batch_search"/>
@@ -150,12 +148,12 @@
                 <field name="reference"/>
                 <field name="batch_id"/>
                 <field name="partner_id"/>
-                <filter name="promised_date" string="承诺日期" date="promised_date"/>
+                <filter name="promised_date" string="Promised Date" date="promised_date"/>
             </search>
         </field>
     </record>
     <record id="action_allocation_demands" model="ir.actions.act_window">
-        <field name="name">订单需求</field>
+        <field name="name">Order Demand</field>
         <field name="res_model">allocation.demand</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_allocation_demand_search"/>
@@ -170,8 +168,7 @@
                 <field name="batch_id"/>
                 <field name="strategy"/>
                 <field name="revision"/>
-                <field name="state" widget="badge" decoration-success="state == 'approved'"
-                       decoration-info="state == 'submitted'" decoration-muted="state == 'superseded'"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-info="state == 'submitted'" decoration-muted="state == 'superseded'"/>
                 <field name="submitted_by"/>
                 <field name="approved_by"/>
                 <field name="approved_at"/>
@@ -184,25 +181,24 @@
         <field name="arch" type="xml">
             <form create="0" edit="0" delete="0">
                 <header>
-                    <button name="action_approve" type="object" string="采用该方案" class="oe_highlight"
-                            groups="stock_allocation_workbench.group_allocation_manager"
-                            invisible="state != 'submitted' or revision != batch_revision"
-                            confirm="采用后将冻结批次输入与审批履历。确认继续？"/>
+                    <button name="action_approve" type="object" string="Adopt Plan" class="oe_highlight" groups="stock_allocation_workbench.group_allocation_manager" invisible="state != 'submitted' or revision != batch_revision" confirm="Adopting this plan freezes the batch inputs and approval history. Continue?"/>
+                    <button name="action_verify_snapshot" type="object" string="Verify Evidence"/>
                     <field name="state" widget="statusbar" statusbar_visible="submitted,approved"/>
                 </header>
                 <sheet>
                     <group>
-                        <group string="提交信息">
+                        <group string="Submission Details">
                             <field name="batch_id"/>
                             <field name="strategy"/>
                             <field name="revision"/>
                             <field name="batch_revision" invisible="revision == batch_revision"/>
                             <field name="algorithm_version"/>
+                            <field name="snapshot_digest" invisible="not snapshot_digest"/>
                             <field name="submitted_by"/>
                             <field name="create_date"/>
                             <field name="reason"/>
                         </group>
-                        <group string="审批信息">
+                        <group string="Approval Details">
                             <field name="approved_by"/>
                             <field name="approved_at"/>
                         </group>
@@ -230,30 +226,26 @@
             <search>
                 <field name="batch_id"/>
                 <field name="submitted_by"/>
-                <filter name="pending" string="待审批" domain="[('state', '=', 'submitted')]"/>
-                <filter name="approved" string="已采用" domain="[('state', '=', 'approved')]"/>
-                <filter name="superseded" string="已被替代" domain="[('state', '=', 'superseded')]"/>
-                <group string="分组">
-                    <filter name="group_strategy" string="选定策略" context="{'group_by': 'strategy'}"/>
-                    <filter name="group_state" string="状态" context="{'group_by': 'state'}"/>
+                <filter name="pending" string="Awaiting Approval" domain="[('state', '=', 'submitted')]"/>
+                <filter name="approved" string="Adopted" domain="[('state', '=', 'approved')]"/>
+                <filter name="superseded" string="Superseded" domain="[('state', '=', 'superseded')]"/>
+                <group string="Group By">
+                    <filter name="group_strategy" string="Selected Strategy" context="{'group_by': 'strategy'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                 </group>
             </search>
         </field>
     </record>
     <record id="action_allocation_plans" model="ir.actions.act_window">
-        <field name="name">分配方案履历</field>
+        <field name="name">Allocation Plan History</field>
         <field name="res_model">allocation.plan</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_allocation_plan_search"/>
     </record>
 
     <!-- 菜单最后引用本文件前面定义的三个窗口动作。 -->
-    <menuitem id="menu_allocation_root" name="缺货分配" sequence="36"
-              groups="stock_allocation_workbench.group_allocation_planner"/>
-    <menuitem id="menu_allocation_batches" name="分配批次" parent="menu_allocation_root"
-              action="action_allocation_batches" sequence="10"/>
-    <menuitem id="menu_allocation_demands" name="订单需求" parent="menu_allocation_root"
-              action="action_allocation_demands" sequence="20"/>
-    <menuitem id="menu_allocation_plans" name="方案履历" parent="menu_allocation_root"
-              action="action_allocation_plans" sequence="30"/>
+    <menuitem id="menu_allocation_root" name="Shortage Allocation" sequence="36" groups="stock_allocation_workbench.group_allocation_planner"/>
+    <menuitem id="menu_allocation_batches" name="Allocation Batches" parent="menu_allocation_root" action="action_allocation_batches" sequence="10"/>
+    <menuitem id="menu_allocation_demands" name="Order Demand" parent="menu_allocation_root" action="action_allocation_demands" sequence="20"/>
+    <menuitem id="menu_allocation_plans" name="Plan History" parent="menu_allocation_root" action="action_allocation_plans" sequence="30"/>
 </odoo>

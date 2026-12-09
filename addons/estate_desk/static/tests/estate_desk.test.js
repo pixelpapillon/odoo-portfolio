@@ -20,7 +20,7 @@ function makeSnapshot({ teamScope = false, count = 3 } = {}) {
 }
 
 test("清单动作直接复用服务器提供的域", () => {
-    const queue = { ...makeSnapshot().queues[0], label: "待带看" };
+    const queue = { ...makeSnapshot().queues[0], label: "Upcoming visits" };
     const action = makeEstateQueueAction(queue);
     expect(action.res_model).toBe(queue.model);
     expect(action.domain).toBe(queue.domain);
@@ -38,13 +38,13 @@ test("单一快照显示个人范围，队列点击沿用后端域", async () =>
     mockService("action", {
         async doAction(action) {
             expect(action.domain).toEqual(snapshot.queues[0].domain);
-            expect(String(action.name)).toBe("待带看");
+            expect(String(action.name)).toBe("Upcoming visits");
             expect.step("open");
         },
     });
     await mountWithCleanup(EstateDesk);
     await animationFrame();
-    expect(".o_estate_desk_subtitle").toHaveText("我负责的带看和报价");
+    expect(".o_estate_desk_subtitle").toHaveText("My visits and offers");
     expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("3");
     await click("[data-queue=upcoming]");
     expect.verifySteps([["estate.property", "get_estate_desk_snapshot", []], "open"]);
@@ -74,13 +74,13 @@ test("刷新合并重复请求，失败保留快照，重试显示新团队数�
     pending.reject(new Error("connection lost"));
     await refresh;
     await animationFrame();
-    expect(".o_estate_desk_error").toHaveText(/当前显示上次更新的数据/);
+    expect(".o_estate_desk_error").toHaveText(/Showing the last successful update/);
     expect(".o_estate_desk_error button").toBeFocused();
     expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("3");
     await click(".o_estate_desk_error button");
     await animationFrame();
     expect(".o_estate_desk_error").toHaveCount(0);
-    expect(".o_estate_desk_subtitle").toHaveText("团队的带看和报价");
+    expect(".o_estate_desk_subtitle").toHaveText("Team visits and offers");
     expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("5");
     expect.verifySteps(Array.from({ length: 3 }, () => ["estate.property", "get_estate_desk_snapshot", []]));
 });

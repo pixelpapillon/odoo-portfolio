@@ -3,12 +3,12 @@
     <!-- 后台菜单先加载并打开此客户端动作，浏览器再按 tag 找 Owl 组件。 -->
     <record id="estate_desk_action" model="ir.actions.client">
         <!-- 页面操作名用于导航，组件 tag 与 JS 注册键必须相同。 -->
-        <field name="name">经纪工作台</field>
+        <field name="name">Estate Desk</field>
         <field name="tag">estate_desk.EstateDesk</field>
     </record>
 
     <!-- 经纪人和主管在房源应用中都能进入。业务记录由 ORM 按当前人的权限查询。 -->
-    <menuitem id="estate_desk_menu" name="工作台" parent="estate_practice.estate_menu_root"
+    <menuitem id="estate_desk_menu" name="Desk" parent="estate_practice.estate_menu_root"
               action="estate_desk_action" sequence="5"
               groups="estate_practice.group_estate_agent,estate_practice.group_estate_manager"/>
 
@@ -41,7 +41,7 @@
                         icon="fa-dashboard" groups="estate_practice.group_estate_agent">
                     <!-- 使用 Odoo 状态按钮槽位展示指向工作台的简明文字。 -->
                     <div class="o_stat_info">
-                        <span class="o_stat_text">经纪工作台</span>
+                        <span class="o_stat_text">Estate Desk</span>
                     </div>
                 </button>
             </xpath>

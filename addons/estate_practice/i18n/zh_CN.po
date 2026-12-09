@@ -1,0 +1,592 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* estate_practice
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: estate_practice / Odoo 18.0\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_workflow_request__operation__accept
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_form
+msgid "Accept Offer"
+msgstr "接受报价"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid ""
+"Accept submitted offers for listed properties that have no completed deal."
+msgstr "只能接受挂牌房产尚未成交的已提交报价。"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property_offer__state__accepted
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_search
+msgid "Accepted"
+msgstr "已接受"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__accepted_offer_id
+msgid "Accepted Offer"
+msgstr "成交报价"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Add property details…"
+msgstr "补充房产信息…"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__agent_id
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_offer__agent_id
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__agent_id
+#: model:res.groups,name:estate_practice.group_estate_agent
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_search
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_visit_view_search
+msgid "Agent"
+msgstr "经纪人"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+msgid "Archived"
+msgstr "已归档"
+
+#. module: estate_practice
+#: model:ir.model.constraint,message:estate_practice.constraint_estate_property_estate_areas_nonnegative
+msgid "Area cannot be negative."
+msgstr "面积不能为负数。"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__date_availability
+msgid "Available From"
+msgstr "可用日期"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__bedrooms
+msgid "Bedrooms"
+msgstr "卧室数"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__buyer_id
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_offer__buyer_id
+msgid "Buyer"
+msgstr "成交买方"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_workflow_request__operation__cancel
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Cancel Property"
+msgstr "取消房产"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_visit_view_form
+msgid "Cancel Visit"
+msgstr "取消预约"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__state__cancelled
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property_visit__state__cancelled
+msgid "Cancelled"
+msgstr "已取消"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_tag__color
+msgid "Color"
+msgstr "颜色"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_visit_view_form
+msgid "Complete Visit"
+msgstr "完成看房"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_visit.py:0
+msgid "Complete or cancel scheduled visits only."
+msgstr "只有已预约记录可以完成或取消。"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property_visit__state__done
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_visit_view_search
+msgid "Completed"
+msgstr "已完成"
+
+#. module: estate_practice
+#: model:ir.ui.menu,name:estate_practice.estate_menu_configuration
+msgid "Configuration"
+msgstr "配置"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "Create a draft, then use the available actions to change its status."
+msgstr "请先创建草稿，再通过业务按钮变更状态。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "Create offers for listed properties only."
+msgstr "只有挂牌房产可以新建报价。"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__customer_id
+msgid "Customer"
+msgstr "预约客户"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "Delete draft offers only."
+msgstr "只能删除草稿报价。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "Delete draft properties only."
+msgstr "只能删除草稿房产。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_visit.py:0
+msgid "Delete scheduled visits only."
+msgstr "只能删除已预约的记录。"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__description
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Description"
+msgstr "房产详情"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_type__sequence
+msgid "Display Order"
+msgstr "显示顺序"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__state__draft
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property_offer__state__draft
+msgid "Draft"
+msgstr "草稿"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__garden_orientation__east
+msgid "East"
+msgstr "东"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "Edit draft offers for listed properties only."
+msgstr "只有挂牌房产的草稿报价可以修改。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_visit.py:0
+msgid "Edit scheduled visits only."
+msgstr "只能修改已预约的记录。"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__end_at
+msgid "End"
+msgstr "结束时间"
+
+#. module: estate_practice
+#: model:ir.model.constraint,message:estate_practice.constraint_estate_property_estate_expected_price_positive
+msgid "Enter an expected price greater than zero."
+msgstr "请输入正数期望价格。"
+
+#. module: estate_practice
+#: model:ir.module.category,name:estate_practice.module_category_estate_practice
+msgid "Estate Practice"
+msgstr "房产练习"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__expected_price
+msgid "Expected Price"
+msgstr "期望价格"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+msgid "Expected Price ≥ 500,000"
+msgstr "期望价格 ≥ 500,000"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__facades
+msgid "Facades"
+msgstr "朝向面数"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "For example, Riverside two-bedroom"
+msgstr "例如 滨江两居室"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__garden
+msgid "Garden"
+msgstr "有花园"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__garden_area
+msgid "Garden Area (m²)"
+msgstr "花园面积（㎡）"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__garden_orientation
+msgid "Garden Orientation"
+msgstr "花园朝向"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_search
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_visit_view_search
+msgid "Group By"
+msgstr "分组"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__highest_offer
+msgid "Highest Valid Offer"
+msgstr "最高有效报价"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "List Property"
+msgstr "发布挂牌"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__state__listed
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+msgid "Listed"
+msgstr "挂牌"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__living_area
+msgid "Living Area (m²)"
+msgstr "室内面积（㎡）"
+
+#. module: estate_practice
+#: model:res.groups,name:estate_practice.group_estate_manager
+msgid "Manager"
+msgstr "经理"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Mark as Sold"
+msgstr "确认成交"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+msgid "My Properties"
+msgstr "我负责的房产"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "New offers must be drafts. The property determines the assigned agent."
+msgstr "新报价必须为草稿，经纪人由房产决定。"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__garden_orientation__north
+msgid "North"
+msgstr "北"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__notes
+msgid "Notes"
+msgstr "备注"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__offer_count
+msgid "Number of Offers"
+msgstr "报价数"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__visit_count
+msgid "Number of Visits"
+msgstr "预约数"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__state__offer_accepted
+msgid "Offer Accepted"
+msgstr "已接受报价"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_offer__name
+msgid "Offer Name"
+msgstr "报价名称"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_offer__price
+msgid "Offer Price"
+msgstr "报价金额"
+
+#. module: estate_practice
+#: model:ir.actions.act_window,name:estate_practice.estate_offer_action
+#: model:ir.model,name:estate_practice.model_estate_property_offer
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__offer_ids
+#: model:ir.ui.menu,name:estate_practice.estate_menu_offer
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Offers"
+msgstr "房产报价"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "Only an estate manager can perform this action."
+msgstr "只有房产经理可以执行此操作。"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__customer_id
+msgid "Owner"
+msgstr "业主"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__postcode
+msgid "Postal Code"
+msgstr "邮编"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Pricing"
+msgstr "价格"
+
+#. module: estate_practice
+#: model:ir.actions.act_window,name:estate_practice.estate_property_action
+#: model:ir.model,name:estate_practice.model_estate_property
+#: model:ir.ui.menu,name:estate_practice.estate_menu_property
+msgid "Properties"
+msgstr "房产档案"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_offer__property_id
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__property_id
+#: model:ir.model.fields,field_description:estate_practice.field_estate_workflow_request__property_id
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_search
+msgid "Property"
+msgstr "房产"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Property Details"
+msgstr "档案"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__name
+msgid "Property Name"
+msgstr "房产名称"
+
+#. module: estate_practice
+#: model:ir.actions.act_window,name:estate_practice.estate_tag_action
+#: model:ir.model,name:estate_practice.model_estate_property_tag
+#: model:ir.ui.menu,name:estate_practice.estate_menu_tag
+msgid "Property Tags"
+msgstr "房产标签"
+
+#. module: estate_practice
+#: model:ir.actions.act_window,name:estate_practice.estate_type_action
+#: model:ir.model,name:estate_practice.model_estate_property_type
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__property_type_id
+#: model:ir.ui.menu,name:estate_practice.estate_menu_type
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+msgid "Property Types"
+msgstr "房产类型"
+
+#. module: estate_practice
+#: model:ir.ui.menu,name:estate_practice.estate_menu_root
+msgid "Real Estate"
+msgstr "房产管理"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_form
+msgid "Reject Offer"
+msgstr "拒绝报价"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "Reject submitted offers only."
+msgstr "只有已提交报价可以拒绝。"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property_offer__state__rejected
+msgid "Rejected"
+msgstr "已拒绝"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_visit.py:0
+msgid "Schedule visits for listed properties only."
+msgstr "只有挂牌房产可以新建看房预约。"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property_visit__state__scheduled
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_visit_view_search
+msgid "Scheduled"
+msgstr "已预约"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__selling_price
+msgid "Selling Price"
+msgstr "成交价格"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__state__sold
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+msgid "Sold"
+msgstr "已成交"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__garden_orientation__south
+msgid "South"
+msgstr "南"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__start_at
+msgid "Start"
+msgstr "开始时间"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_visit_view_search
+msgid "Start Date"
+msgstr "开始日期"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__state
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_offer__state
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__state
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_search
+msgid "Status"
+msgstr "状态"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_visit__name
+msgid "Subject"
+msgstr "主题"
+
+#. module: estate_practice
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_form
+msgid "Submit Offer"
+msgstr "提交报价"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "Submit draft offers for listed properties only."
+msgstr "只有挂牌房产的草稿报价可以提交。"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property_offer__state__submitted
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_offer_view_search
+msgid "Submitted"
+msgstr "已提交"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__tag_ids
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_tag__name
+msgid "Tag"
+msgstr "标签"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "The current property status does not allow this action."
+msgstr "房产当前状态不允许执行此操作。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "The expected price must be a finite number."
+msgstr "期望价格必须是有限数字。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "The offer price must be a finite number."
+msgstr "报价金额必须是有限数字。"
+
+#. module: estate_practice
+#: model:ir.model.constraint,message:estate_practice.constraint_estate_property_offer_estate_offer_price_positive
+msgid "The offer price must be greater than zero."
+msgstr "报价金额必须大于零。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid "The saved offer price is invalid. Reject it and enter a new offer."
+msgstr "历史报价金额无效，请拒绝报价后重新录入。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_visit.py:0
+msgid "The visit must end after its start."
+msgstr "看房结束时间必须晚于开始时间。"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__total_area
+msgid "Total Area (m²)"
+msgstr "总面积（㎡）"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "Total area must be at least the garden area."
+msgstr "总面积不能小于花园面积。"
+
+#. module: estate_practice
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property_type__name
+msgid "Type"
+msgstr "类型"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_offer.py:0
+msgid ""
+"Use the offer actions to change status. The original offer determines its "
+"property and agent."
+msgstr "请使用业务按钮变更状态。房产和经纪人由原报价决定。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "Use the property actions to change its status or sale information."
+msgstr "请使用业务按钮修改状态或成交信息。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_visit.py:0
+msgid ""
+"Use the visit actions to change its status. The original visit determines "
+"its property and agent."
+msgstr "请使用预约按钮变更状态。房产和经纪人由原预约决定。"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_visit.py:0
+msgid ""
+"Visit actions control the status. The property determines the assigned "
+"agent."
+msgstr "状态在符合流程时更新，经纪人由房产决定。"
+
+#. module: estate_practice
+#: model:ir.actions.act_window,name:estate_practice.estate_visit_action
+#: model:ir.model,name:estate_practice.model_estate_property_visit
+#: model:ir.model.fields,field_description:estate_practice.field_estate_property__visit_ids
+#: model:ir.ui.menu,name:estate_practice.estate_menu_visit
+#: model_terms:ir.ui.view,arch_db:estate_practice.estate_property_view_form
+msgid "Visits"
+msgstr "看房预约"
+
+#. module: estate_practice
+#: model:ir.model.fields.selection,name:estate_practice.selection__estate_property__garden_orientation__west
+msgid "West"
+msgstr "西"
+
+#. module: estate_practice
+#. odoo-python
+#: code:addons/estate_practice/models/estate_property.py:0
+msgid "You can create properties assigned to yourself."
+msgstr "只能创建分配给自己的房产。"

@@ -1,37 +1,43 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from .proof import SNAPSHOT_SCHEMA, verify_snapshot
+
 
 class AllocationPlan(models.Model):
     _name = "allocation.plan"
-    _description = "库存分配方案"
+    _description = "Stock Allocation Plan"
     _rec_name = "display_label"
     _order = "id desc"
 
     batch_id = fields.Many2one(
-        "allocation.batch", string="分配批次", required=True, ondelete="cascade", index=True, readonly=True,
+        "allocation.batch", string="Allocation Batches", required=True, ondelete="cascade", index=True, readonly=True,
     )
+    company_id = fields.Many2one(related="batch_id.company_id", string="Company")
     strategy = fields.Selection(
-        [("fifo", "先到先分"), ("due", "交期优先"), ("complete", "齐套最大化")],
-        string="选定策略", required=True, readonly=True,
+        [("fifo", "First ordered, first served"), ("due", "Earliest delivery first"), ("complete", "Most complete orders")],
+        string="Selected Strategy", required=True, readonly=True,
     )
     state = fields.Selection(
-        [("submitted", "待审批"), ("approved", "已采用"), ("superseded", "已被替代")],
-        string="状态", required=True, default="submitted", readonly=True, index=True,
+        [("submitted", "Awaiting Approval"), ("approved", "Adopted"), ("superseded", "Superseded")],
+        string="Status", required=True, default="submitted", readonly=True, index=True,
     )
-    revision = fields.Integer(string="输入版本", required=True, readonly=True)
-    batch_revision = fields.Integer(related="batch_id.revision", string="当前输入版本")
-    reason = fields.Text(string="提交理由", required=True, readonly=True)
-    algorithm_version = fields.Char(string="算法版本", required=True, readonly=True)
-    submitted_by = fields.Many2one("res.users", string="提交人", required=True, readonly=True, ondelete="restrict")
-    approved_by = fields.Many2one("res.users", string="审批人", readonly=True, ondelete="restrict")
-    approved_at = fields.Datetime(string="审批时间", readonly=True)
+    revision = fields.Integer(string="Input revision", required=True, readonly=True)
+    batch_revision = fields.Integer(related="batch_id.revision", string="Current Input Revision")
+    reason = fields.Text(string="Submission Reason", required=True, readonly=True)
+    algorithm_version = fields.Char(string="Algorithm Version", required=True, readonly=True)
+    submitted_by = fields.Many2one("res.users", string="Submitted By", required=True, readonly=True, ondelete="restrict")
+    approved_by = fields.Many2one("res.users", string="Approved By", readonly=True, ondelete="restrict")
+    approved_at = fields.Datetime(string="Approval Time", readonly=True)
     # 这两列保存同版策略比较与展示快照；规范化的逐单明细提供原生视图。
-    totals_snapshot = fields.Json(string="汇总快照", readonly=True)
-    rows_snapshot = fields.Json(string="比较快照", readonly=True)
-    line_ids = fields.One2many("allocation.plan.line", "plan_id", string="采用策略明细", readonly=True)
+    snapshot_schema = fields.Integer(string="Snapshot Schema", readonly=True)
+    snapshot_inputs = fields.Json(string="Frozen Inputs", readonly=True)
+    snapshot_digest = fields.Char(string="Evidence SHA-256", readonly=True)
+    totals_snapshot = fields.Json(string="Summary Snapshot", readonly=True)
+    rows_snapshot = fields.Json(string="Comparison Snapshot", readonly=True)
+    line_ids = fields.One2many("allocation.plan.line", "plan_id", string="Adopted Strategy Lines", readonly=True)
     display_label = fields.Char(
-        string="方案名称", compute="_compute_display_label",
+        string="Plan Name", compute="_compute_display_label",
     )
 
     @api.depends("strategy", "revision")
@@ -51,18 +57,18 @@ class AllocationPlan(models.Model):
     def create(self, vals_list):
         # 只有已校验批次、策略和版本的内部提交路径可以生成快照。
         if not self.env.su:
-            raise AccessError(_("请从分配工作台提交方案。"))
+            raise AccessError(_("Submit plans through the Allocation Workbench."))
         return super().create(vals_list)
 
     def write(self, values):
         # 即使日后有人修改 ACL，普通 ORM 写入也不能覆盖方案历史。
         self.check_access("write")
-        raise UserError(_("方案快照不能修改，请使用审批按钮。"))
+        raise UserError(_("Plan snapshots are read-only. Use the approval actions."))
 
     @api.ondelete(at_uninstall=False)
     def _retain_snapshot(self):
         if self:
-            raise UserError(_("方案快照属于审批履历。"))
+            raise UserError(_("The approval history retains the plan snapshot."))
 
     def _record_approval(self, approver, approved_at):
         # 批次方法先完成审批人、记录范围、行锁和版本校验。
@@ -72,6 +78,60 @@ class AllocationPlan(models.Model):
 
     def _mark_superseded(self):
         return super(AllocationPlan, self.sudo()).write({"state": "superseded"})
+
+    def get_snapshot_verification(self):
+        self.ensure_one()
+        self.check_access("read")
+        if not (self.snapshot_schema or self.snapshot_inputs or self.snapshot_digest):
+            return {"status": "legacy", "code": "no_certificate"}
+        inputs = self.snapshot_inputs
+        if (self.snapshot_schema != SNAPSHOT_SCHEMA or not isinstance(inputs, dict)
+                or not isinstance(inputs.get("batch"), dict)):
+            return {"status": "invalid", "code": "snapshot_schema"}
+        meta = inputs["batch"]
+        if (inputs.get("algorithm_version") != self.algorithm_version or meta.get("id") != self.batch_id.id
+                or meta.get("company_id") != self.company_id.id or meta.get("revision") != self.revision):
+            return {"status": "invalid", "code": "metadata_mismatch"}
+        issue = verify_snapshot(inputs, self.totals_snapshot, self.rows_snapshot, self.strategy, self.snapshot_digest)
+        if not issue and not self._snapshot_lines_match():
+            issue = "normalized_lines"
+        return {"status": "invalid" if issue else "verified", "code": issue or "ok"}
+
+    def _snapshot_lines_match(self):
+        def signature(row, strategy):
+            return (
+                row[strategy + "_rank"], row["reference"], row["partner"], row["quantity"],
+                row["promised_date"], row["ordered_at"], row["priority"], row[strategy],
+                row[strategy + "_shortage"], row[strategy + "_remaining"],
+            )
+
+        inputs_by_rank = {row[self.strategy + "_rank"]: row["id"] for row in self.rows_snapshot}
+        if any(line.demand_id and line.demand_id.id != inputs_by_rank.get(line.rank) for line in self.line_ids):
+            return False
+        saved = sorted(signature(row, self.strategy) for row in self.rows_snapshot)
+        normalized = sorted(
+            (
+                line.rank, line.reference, line.partner_name, line.quantity, fields.Date.to_string(line.promised_date),
+                fields.Datetime.to_string(line.ordered_at), line.priority, line.allocated_qty,
+                line.shortage, line.remaining_qty,
+            )
+            for line in self.line_ids
+        )
+        return saved == normalized
+
+    def action_verify_snapshot(self):
+        result = self.get_snapshot_verification()
+        messages = {
+            "verified": (_("Frozen inputs, allocation and optimality evidence verified."), "success"),
+            "legacy": (_("Legacy snapshot preserved. It predates the verifiable evidence format."), "warning"),
+            "invalid": (_("Evidence verification failed (%s).", result["code"]), "danger"),
+        }
+        message, level = messages[result["status"]]
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {"message": message, "type": level, "sticky": level == "danger"},
+        }
 
     def action_approve(self):
         self.ensure_one()
@@ -83,37 +143,38 @@ class AllocationPlan(models.Model):
 
 class AllocationPlanLine(models.Model):
     _name = "allocation.plan.line"
-    _description = "库存分配方案明细"
+    _description = "Stock Allocation Plan Line"
     _rec_name = "reference"
     _order = "rank, id"
 
     plan_id = fields.Many2one(
-        "allocation.plan", required=True, ondelete="cascade", string="分配方案", readonly=True, index=True,
+        "allocation.plan", required=True, ondelete="cascade", string="Allocation Plan", readonly=True, index=True,
     )
+    company_id = fields.Many2one(related="plan_id.batch_id.company_id", string="Company")
     # 来源需求可在开放阶段删除；独立的快照列仍保存当时输入。
-    demand_id = fields.Many2one("allocation.demand", string="来源需求", ondelete="set null", readonly=True)
-    reference = fields.Char(string="订单号", required=True, readonly=True)
-    partner_name = fields.Char(string="客户名称快照", required=True, readonly=True)
-    promised_date = fields.Date(string="承诺日期", required=True, readonly=True)
-    ordered_at = fields.Datetime(string="下单时间", required=True, readonly=True)
-    quantity = fields.Integer(string="需求量", required=True, readonly=True)
-    priority = fields.Integer(string="优先级", readonly=True)
-    rank = fields.Integer(string="分配顺位", required=True, readonly=True)
-    allocated_qty = fields.Integer(string="分配量", readonly=True)
-    shortage = fields.Integer(string="缺口", readonly=True)
-    remaining_qty = fields.Integer(string="分配后剩余库存", readonly=True)
+    demand_id = fields.Many2one("allocation.demand", string="Source Demand", ondelete="set null", readonly=True)
+    reference = fields.Char(string="Order Reference", required=True, readonly=True)
+    partner_name = fields.Char(string="Customer Name Snapshot", required=True, readonly=True)
+    promised_date = fields.Date(string="Promised Date", required=True, readonly=True)
+    ordered_at = fields.Datetime(string="Order Time", required=True, readonly=True)
+    quantity = fields.Integer(string="Requested Quantity", required=True, readonly=True)
+    priority = fields.Integer(string="Priority", readonly=True)
+    rank = fields.Integer(string="Allocation Rank", required=True, readonly=True)
+    allocated_qty = fields.Integer(string="Allocated Quantity", readonly=True)
+    shortage = fields.Integer(string="Shortage", readonly=True)
+    remaining_qty = fields.Integer(string="Stock Remaining After Allocation", readonly=True)
 
     @api.model_create_multi
     def create(self, vals_list):
         if not self.env.su:
-            raise AccessError(_("方案明细只能由系统写入快照。"))
+            raise AccessError(_("The system writes plan line snapshots."))
         return super().create(vals_list)
 
     def write(self, values):
         self.check_access("write")
-        raise UserError(_("方案明细快照不能修改。"))
+        raise UserError(_("Plan line snapshots are read-only."))
 
     @api.ondelete(at_uninstall=False)
     def _retain_snapshot_line(self):
         if self:
-            raise UserError(_("方案明细属于审批履历。"))
+            raise UserError(_("The approval history retains the plan lines."))

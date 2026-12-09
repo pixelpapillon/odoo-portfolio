@@ -1,0 +1,173 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* estate_desk
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Estate Desk / Odoo 18.0\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: estate_desk
+#: model_terms:ir.ui.view,arch_db:estate_desk.estate_property_view_form_open_desk
+msgid "<span class=\"o_stat_text\">Estate Desk</span>"
+msgstr "<span class=\"o_stat_text\">经纪工作台</span>"
+
+#. module: estate_desk
+#: model:ir.ui.menu,name:estate_desk.estate_desk_menu
+msgid "Desk"
+msgstr "工作台"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+#: model:ir.actions.client,name:estate_desk.estate_desk_action
+msgid "Estate Desk"
+msgstr "经纪工作台"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Loading visits and offers"
+msgstr "正在加载预约与报价"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "My visits and offers"
+msgstr "我负责的带看和报价"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Offers awaiting approval"
+msgstr "待确认报价"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Overdue visits"
+msgstr "逾期带看"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Refresh"
+msgstr "刷新"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Refreshing"
+msgstr "刷新中"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Retry"
+msgstr "重试"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Retry to load visits and offers."
+msgstr "点击重试重新加载预约和报价。"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Scheduled visit time ended without an update"
+msgstr "已到结束时间，仍待处理"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Showing the last successful update."
+msgstr "当前显示上次更新的数据。"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Snapshot at"
+msgstr "统计时点"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Submitted and awaiting manager approval"
+msgstr "已提交，等待主管确认"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Team visits and offers"
+msgstr "团队的带看和报价"
+
+#. module: estate_desk
+#. odoo-python
+#: code:addons/estate_desk/models/estate_property.py:0
+msgid "The estate desk is available to agents and managers."
+msgstr "此工作台仅对房产经纪人和主管开放。"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "The scheduled visit has not started"
+msgstr "尚未到预约开始时间"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "There are no upcoming visits."
+msgstr "暂无尚未开始的带看安排。"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Unable to load the estate desk"
+msgstr "工作台加载失败"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Upcoming appointments"
+msgstr "接下来的带看"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Upcoming visits"
+msgstr "待带看"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "Updating the estate desk"
+msgstr "正在更新工作台数据"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Visit details"
+msgstr "带看详情"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Visits in progress"
+msgstr "带看进行中"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.js:0
+msgid "Within the scheduled visit time"
+msgstr "已到开始时间，尚未到结束时间"
+
+#. module: estate_desk
+#. odoo-javascript
+#: code:addons/estate_desk/static/src/estate_desk.xml:0
+msgid "· Open a card to view current records"
+msgstr "· 点击卡片查看当前清单"

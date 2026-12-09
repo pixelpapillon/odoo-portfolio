@@ -13,10 +13,10 @@ import { useService } from "@web/core/utils/hooks";
 
 const VISIT_MODEL = "estate.property.visit";
 const QUEUE_LABELS = {
-    upcoming: { label: _t("待带看"), detail: _t("尚未到预约开始时间") },
-    ongoing: { label: _t("带看进行中"), detail: _t("已到开始时间，尚未到结束时间") },
-    overdue: { label: _t("逾期带看"), detail: _t("已到结束时间，仍待处理") },
-    offer: { label: _t("待确认报价"), detail: _t("已提交，等待主管确认") },
+    upcoming: { label: _t("Upcoming visits"), detail: _t("The scheduled visit has not started") },
+    ongoing: { label: _t("Visits in progress"), detail: _t("Within the scheduled visit time") },
+    overdue: { label: _t("Overdue visits"), detail: _t("Scheduled visit time ended without an update") },
+    offer: { label: _t("Offers awaiting approval"), detail: _t("Submitted and awaiting manager approval") },
 };
 
 // 用对象描述动作，安装到任何数据库后都由模型解析原生视图。
@@ -98,7 +98,7 @@ export class EstateDesk extends Component {
     openVisit(visitId) {
         return this.action.doAction({
             type: "ir.actions.act_window", // 预约详情继续使用业务模块的原生表单。
-            name: _t("带看详情"), // 在面包屑提示当前已经进入记录详情。
+            name: _t("Visit details"), // 在面包屑提示当前已经进入记录详情。
             res_model: VISIT_MODEL, // 由模型决定默认 form 视图。
             res_id: visitId, // 这是一条实际的搜索结果 ID。
             views: [[false, "form"]], // 点预览行可一步进入单条预约。

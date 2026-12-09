@@ -2,3 +2,4 @@
 from . import allocation_batch
 from . import allocation_demand
 from . import allocation_plan
+from . import allocation_request

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <odoo>
     <!-- 同一个列表用于主菜单和带房产 ID 的智能按钮。 -->
     <record id="estate_visit_view_list" model="ir.ui.view">
@@ -12,8 +12,7 @@
                 <field name="agent_id"/> <!-- 显示负责这套房产的经纪人。 -->
                 <field name="start_at"/> <!-- 记录预约开始的精确时刻。 -->
                 <field name="end_at"/> <!-- 记录通过服务端校验的结束时间。 -->
-                <field name="state" widget="badge" decoration-info="state == 'scheduled'"
-                       decoration-success="state == 'done'" decoration-muted="state == 'cancelled'"/>
+                <field name="state" widget="badge" decoration-info="state == 'scheduled'" decoration-success="state == 'done'" decoration-muted="state == 'cancelled'"/>
             </list>
         </field>
     </record>
@@ -24,9 +23,8 @@
             <form>
                 <!-- 完成与取消只对当前已预约的记录开放。 -->
                 <header>
-                    <button name="action_mark_done" type="object" string="完成看房" class="oe_highlight"
-                            invisible="state != 'scheduled'"/>
-                    <button name="action_cancel" type="object" string="取消预约" invisible="state != 'scheduled'"/>
+                    <button name="action_mark_done" type="object" string="Complete Visit" class="oe_highlight" invisible="state != 'scheduled'"/>
+                    <button name="action_cancel" type="object" string="Cancel Visit" invisible="state != 'scheduled'"/>
                     <field name="state" widget="statusbar" statusbar_visible="scheduled,done"/> <!-- 使用模型的真实工作流状态。 -->
                 </header>
                 <sheet>
@@ -53,17 +51,17 @@
                 <field name="name"/> <!-- 显示可辨认的名称。 -->
                 <field name="property_id"/> <!-- 以 Many2one 指向房产档案。 -->
                 <field name="customer_id"/> <!-- 引用内置联系人记录。 -->
-                <filter name="scheduled" string="已预约" domain="[('state', '=', 'scheduled')]"/> <!-- 查看仍处于预约阶段的记录。 -->
-                <filter name="done" string="已完成" domain="[('state', '=', 'done')]"/> <!-- 查看已完成的看房记录。 -->
-                <group string="分组">
-                    <filter name="group_agent" string="经纪人" context="{'group_by': 'agent_id'}"/> <!-- 按负责人汇总当前有权查看的记录。 -->
-                    <filter name="group_start" string="开始日期" context="{'group_by': 'start_at:day'}"/> <!-- 按开始时刻所在日期分组。 -->
+                <filter name="scheduled" string="Scheduled" domain="[('state', '=', 'scheduled')]"/> <!-- 查看仍处于预约阶段的记录。 -->
+                <filter name="done" string="Completed" domain="[('state', '=', 'done')]"/> <!-- 查看已完成的看房记录。 -->
+                <group string="Group By">
+                    <filter name="group_agent" string="Agent" context="{'group_by': 'agent_id'}"/> <!-- 按负责人汇总当前有权查看的记录。 -->
+                    <filter name="group_start" string="Start Date" context="{'group_by': 'start_at:day'}"/> <!-- 按开始时刻所在日期分组。 -->
                 </group>
             </search>
         </field>
     </record>
     <record id="estate_visit_action" model="ir.actions.act_window">
-        <field name="name">看房预约</field> <!-- 显示可辨认的名称。 -->
+        <field name="name">Visits</field> <!-- 显示可辨认的名称。 -->
         <field name="res_model">estate.property.visit</field> <!-- 窗口动作在这个模型上查询记录。 -->
         <field name="view_mode">list,form</field> <!-- 逗号分隔的视图类型决定打开顺序。 -->
         <field name="search_view_id" ref="estate_visit_view_search"/> <!-- 装载与该动作配套的搜索视图。 -->

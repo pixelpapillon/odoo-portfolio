@@ -6,7 +6,8 @@
 | --- | --- |
 | 试算 | [纯 Python 分配算法](models/allocation.py) |
 | 批次与审批 | [Odoo ORM、输入修订与行锁](models/allocation_batch.py) |
-| 方案履历 | [快照与逐单结果](models/allocation_plan.py) |
+| 方案履历 | [冻结快照](models/allocation_plan.py)与[独立验算](models/proof.py) |
+| 库存试算 | [需求队列复用与逐单变化](models/allocation_batch.py) |
 | 交互界面 | [Owl、QWeb 和 SCSS](static/src) |
 | 回归测试 | [分配、权限与审批](tests/test_allocation_workbench.py) |
 

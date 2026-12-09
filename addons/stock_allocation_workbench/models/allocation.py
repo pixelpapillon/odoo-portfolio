@@ -1,6 +1,7 @@
 """在同一份库存快照上比较三种分货策略。"""
 
 from bisect import bisect_right
+from copy import copy
 from itertools import accumulate
 
 STRATEGIES = ("fifo", "due", "complete")
@@ -22,6 +23,13 @@ class _RemainingDemands:
             self.sums[index] = row["quantity"]
         for index in range(self.size - 1, 0, -1):
             self._pull(index)
+
+    def fork(self):
+        # 每次试算独占可变数组，叶子位置表只读共享。
+        result = copy(self)
+        result.counts = self.counts.copy()
+        result.sums = self.sums.copy()
+        return result
 
     def _pull(self, index):
         left = index * 2
@@ -54,13 +62,13 @@ class _RemainingDemands:
         return total + self.sums[index]
 
 
-def _complete_first(due_queue, by_quantity, available_qty, complete_count):
+def _complete_first(due_queue, initial_demands, available_qty, complete_count):
     # 此轮在最大齐套数不变的前提下，让更早交期的订单尽可能先挤进齐套集合。
     needed = complete_count
     selected = []
     unselected = []
     budget = available_qty
-    remaining = _RemainingDemands(by_quantity)
+    remaining = initial_demands.fork()
     for row in due_queue:
         remaining.remove(row["id"])
         quantity = row["quantity"]
@@ -86,19 +94,38 @@ def _allocate(queue, available_qty):
     return result
 
 
+class PreparedAllocation:
+    """同一批需求可以换库存反复试算，三个次序与需求前缀只预处理一次。"""
+
+    def __init__(self, demands):
+        demands = [dict(row) for row in demands]
+        self.fifo_queue = sorted(demands, key=lambda row: (row["ordered_at"], row["id"]))
+        self.due_queue = sorted(
+            demands,
+            key=lambda row: (row["promised_date"], -row["priority"], row["ordered_at"], row["id"]),
+        )
+        self.by_quantity = sorted(demands, key=lambda row: (row["quantity"], row["id"]))
+        self.quantity_rank = {row["id"]: position for position, row in enumerate(self.by_quantity)}
+        self.prefix = list(accumulate((row["quantity"] for row in self.by_quantity), initial=0))
+        self.remaining_template = _RemainingDemands(self.by_quantity)
+
+    def quote(self, available_qty):
+        return _quote(self, available_qty)
+
+
 def compare_allocation(demands, available_qty):
-    """返回逐单结果和共同库存的齐套上界。输入须为数据库校验后的非负库存和正需求。"""
-    fifo_queue = sorted(demands, key=lambda row: (row["ordered_at"], row["id"]))
-    due_queue = sorted(
-        demands,
-        key=lambda row: (row["promised_date"], -row["priority"], row["ordered_at"], row["id"]),
-    )
-    by_quantity = sorted(demands, key=lambda row: (row["quantity"], row["id"]))
-    quantity_rank = {row["id"]: position for position, row in enumerate(by_quantity)}
-    prefix = list(accumulate((row["quantity"] for row in by_quantity), initial=0))
+    """返回逐单结果和共同库存的齐套上界。"""
+    return PreparedAllocation(demands).quote(available_qty)
+
+
+def _quote(prepared, available_qty):
+    fifo_queue = prepared.fifo_queue
+    due_queue = prepared.due_queue
+    quantity_rank = prepared.quantity_rank
+    prefix = prepared.prefix
     # 前 k 小的需求是齐套任意 k 单所需的最低库存。
     bound = bisect_right(prefix, available_qty) - 1
-    complete_queue = _complete_first(due_queue, by_quantity, available_qty, bound)
+    complete_queue = _complete_first(due_queue, prepared.remaining_template, available_qty, bound)
     other_count = max(0, bound - 1)
     allocations = {
         strategy: _allocate(queue, available_qty)
@@ -135,7 +162,7 @@ def compare_allocation(demands, available_qty):
         "shortage": demand_total - allocated_total,
         "complete_upper_bound": bound,
         "bound_minimum_units": prefix[bound],
-        "next_completion_minimum_units": prefix[bound + 1] if bound < len(demands) else None,
+        "next_completion_minimum_units": prefix[bound + 1] if bound < len(fifo_queue) else None,
         "complete_units": sum(row["quantity"] for row in rows if row["complete"] == row["quantity"]),
     }
     totals.update({

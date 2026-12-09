@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+native_import_manager,Native import manager,model_allocation_stock_import,stock_allocation_workbench.group_allocation_manager,1,1,1,1
+native_execution_manager,Execution manager,model_allocation_stock_execution,stock_allocation_workbench.group_allocation_manager,1,0,0,0
+native_execution_line_manager,Execution line manager,model_allocation_stock_execution_line,stock_allocation_workbench.group_allocation_manager,1,0,0,0

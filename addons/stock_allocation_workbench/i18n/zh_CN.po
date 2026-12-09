@@ -1,0 +1,1151 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* stock_allocation_workbench
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: stock_allocation_workbench / Odoo 18.0\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Add at least one order before submitting a plan."
+msgstr "至少录入一条订单需求后才能提交方案。"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_form
+msgid "Adopt Plan"
+msgstr "采用该方案"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_batch__state__approved
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_plan__state__approved
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_search
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_search
+msgid "Adopted"
+msgstr "已采用"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__approved_plan_id
+msgid "Adopted Plan"
+msgstr "采用方案"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__line_ids
+msgid "Adopted Strategy Lines"
+msgstr "采用策略明细"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_form
+msgid ""
+"Adopting this plan freezes the batch inputs and approval history. Continue?"
+msgstr "采用后将冻结批次输入与审批履历。确认继续？"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__algorithm_version
+msgid "Algorithm Version"
+msgstr "算法版本"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "All orders in this batch can be filled."
+msgstr "本批次可以齐套所有订单。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__allocated_qty
+msgid "Allocated Quantity"
+msgstr "分配量"
+
+#. module: stock_allocation_workbench
+#: model:res.groups,name:stock_allocation_workbench.group_allocation_manager
+msgid "Allocation Approver"
+msgstr "分配审批人"
+
+#. module: stock_allocation_workbench
+#: model:ir.actions.act_window,name:stock_allocation_workbench.action_allocation_batches
+#: model:ir.model,name:stock_allocation_workbench.model_allocation_batch
+msgid "Allocation Batch"
+msgstr "缺货分配批次"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__batch_id
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__batch_id
+#: model:ir.ui.menu,name:stock_allocation_workbench.menu_allocation_batches
+msgid "Allocation Batches"
+msgstr "分配批次"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__plan_id
+msgid "Allocation Plan"
+msgstr "分配方案"
+
+#. module: stock_allocation_workbench
+#: model:ir.actions.act_window,name:stock_allocation_workbench.action_allocation_plans
+msgid "Allocation Plan History"
+msgstr "分配方案履历"
+
+#. module: stock_allocation_workbench
+#: model:res.groups,name:stock_allocation_workbench.group_allocation_planner
+msgid "Allocation Planner"
+msgstr "分配计划员"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__rank
+msgid "Allocation Rank"
+msgstr "分配顺位"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+#: model:ir.actions.client,name:stock_allocation_workbench.action_allocation_workbench
+msgid "Allocation Workbench"
+msgstr "缺货分配工作台"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_form
+msgid "Approval Details"
+msgstr "审批信息"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__approved_at
+msgid "Approval Time"
+msgstr "审批时间"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Approve plan"
+msgstr "批准方案"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Approved"
+msgstr "已批准"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__approved_by
+msgid "Approved By"
+msgstr "审批人"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Approved by"
+msgstr "批准人"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Available"
+msgstr "可分配"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__available_qty
+msgid "Available Stock"
+msgstr "可分配库存"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.constraint,message:stock_allocation_workbench.constraint_allocation_batch_allocation_available_nonnegative
+msgid "Available stock cannot be negative."
+msgstr "可分配库存不能小于零。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_plan__state__submitted
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_search
+msgid "Awaiting Approval"
+msgstr "待审批"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__name
+msgid "Batch Name"
+msgstr "批次名称"
+
+#. module: stock_allocation_workbench
+#: model:ir.model,name:stock_allocation_workbench.model_allocation_demand
+msgid "Batch Order Demand"
+msgstr "批次订单需求"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__batch_state
+msgid "Batch Status"
+msgstr "批次状态"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Batches with submitted plans must retain the approval history."
+msgstr "已提交方案的批次需保留审批履历，不能删除。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Business priority"
+msgstr "业务优先级"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Calculating"
+msgstr "试算中"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Choose a supported allocation strategy."
+msgstr "请选择支持的分配策略。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__company_id
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__company_id
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__company_id
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__company_id
+msgid "Company"
+msgstr "公司"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Compare allocation strategies"
+msgstr "分配策略对比"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Compare allocations by order"
+msgstr "分货方案的逐单对比"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Compared with FIFO, order"
+msgstr "与先下单先分相比，订单"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__rows_snapshot
+msgid "Comparison Snapshot"
+msgstr "比较快照"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Complete orders"
+msgstr "齐套订单"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Could not calculate the supply scenario. Refresh the batch and retry."
+msgstr "无法计算供给情景，请刷新批次后重试。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__batch_revision
+msgid "Current Input Revision"
+msgstr "当前输入版本"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__partner_id
+msgid "Customer"
+msgstr "客户"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__partner_name
+msgid "Customer Name Snapshot"
+msgstr "客户名称快照"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Demand"
+msgstr "需求"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Demand and supply for this batch"
+msgstr "本批次需求与供给"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Each strategy allocates"
+msgstr "各方案均分配"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_plan__strategy__due
+msgid "Earliest delivery first"
+msgstr "交期优先"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Enter a batch name, product SKU and stock source."
+msgstr "批次名称、商品 SKU 和库存来源不能为空白。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Enter a reason up to 500 characters long."
+msgstr "请填写不超过 500 字的方案理由。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_demand.py:0
+msgid "Enter a valid order reference."
+msgstr "请填写实际订单号。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Enter a whole number between 0 and 2,147,483,647."
+msgstr "请输入 0 至 2,147,483,647 之间的整数。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_demand.py:0
+msgid ""
+"Existing demand cannot move to another batch. Create it again in the "
+"destination batch."
+msgstr "已建立的订单需求不能迁到另一批次。请在目标批次重新录入。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid ""
+"Fill as many whole orders as possible. Prefer earlier delivery when the "
+"maximum is unchanged, then allocate the remaining stock by due date."
+msgstr "先保住最多可齐套单数；只在不降低齐套上限时优先纳入早交期单。最后按交期分配余量。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Filling one additional order requires at least"
+msgstr "再多齐套一单至少需要"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_plan__strategy__fifo
+msgid "First ordered, first served"
+msgstr "先下单先分"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_form
+msgid "For example, East warehouse allocation before replenishment"
+msgstr "例如 华东仓补货前分配"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "For example, fill orders due first and notify the affected customers."
+msgstr "例如，先兑现最早到期的订单，并通知受影响客户。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Fully filled"
+msgstr "完整满足"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_search
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_search
+msgid "Group By"
+msgstr "分组"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"Historical approval snapshot · Algorithm v1 · Original strategies and "
+"ranking."
+msgstr "历史审批快照 · 算法版本 1 · 原有两套方案和排序。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_batch__state__open
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_search
+msgid "In Planning"
+msgstr "规划中"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__revision
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__revision
+msgid "Input revision"
+msgstr "输入版本"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Inputs are frozen after adopting a plan."
+msgstr "已采用的批次已冻结，不能修改它的输入。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Loading allocation data…"
+msgstr "正在加载分配数据…"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Maximum number of complete orders"
+msgstr "齐套上限"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_plan__strategy__complete
+msgid "Most complete orders"
+msgstr "齐套最大化"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_search
+msgid "My Batches"
+msgstr "我负责的批次"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "New batches begin in planning at revision 1."
+msgstr "新批次会从版本 1 的规划状态开始。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Newly complete"
+msgstr "新增齐套订单"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"No batches are accessible. Create or open a batch in Allocation Batches."
+msgstr "暂无可访问的批次。请从「分配批次」创建或打开一个批次。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "No longer complete"
+msgstr "不再齐套订单"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "No plans have been submitted for this batch."
+msgstr "此批次还没有提交过方案。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Only an allocation approver can perform this action."
+msgstr "只有分配审批人可以执行此操作。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Open"
+msgstr "待分配"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_form
+msgid "Open Allocation Workbench"
+msgstr "进入分配工作台"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_list
+msgid "Open Workbench"
+msgstr "进入工作台"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Open an order reference to see its rank and allocation."
+msgstr "点击订单号，查看排序和分货依据。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"Open the snapshot to review the original algorithm and submitted results."
+msgstr "查看快照可核对该方案提交时的原始算法和结果。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Order"
+msgstr "订单"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Order / Customer"
+msgstr "订单 / 客户"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+#: model:ir.actions.act_window,name:stock_allocation_workbench.action_allocation_demands
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__demand_ids
+#: model:ir.ui.menu,name:stock_allocation_workbench.menu_allocation_demands
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_form
+msgid "Order Demand"
+msgstr "订单需求"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__reference
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__reference
+msgid "Order Reference"
+msgstr "订单号"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__ordered_at
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__ordered_at
+msgid "Order Time"
+msgstr "下单时间"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.constraint,message:stock_allocation_workbench.constraint_allocation_demand_allocation_reference_unique
+msgid "Order references must be unique within a batch."
+msgstr "同一批次内订单号必须唯一。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Ordered"
+msgstr "下单"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__owner_id
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_search
+msgid "Owner"
+msgstr "负责人"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_form
+msgid "Owner and Approval"
+msgstr "负责与审批"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__plan_ids
+#: model:ir.ui.menu,name:stock_allocation_workbench.menu_allocation_plans
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_form
+msgid "Plan History"
+msgstr "方案履历"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__display_label
+msgid "Plan Name"
+msgstr "方案名称"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Plan Snapshot"
+msgstr "方案快照"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Plan approved and recorded in the plan history."
+msgstr "方案已批准。审批结果已记入方案历史。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Plan history"
+msgstr "方案记录"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_plan.py:0
+msgid "Plan line snapshots are read-only."
+msgstr "方案明细快照不能修改。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_plan.py:0
+msgid "Plan snapshots are read-only. Use the approval actions."
+msgstr "方案快照不能修改，请使用审批按钮。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Plan submitted for approval."
+msgstr "方案已提交审批。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__priority
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__priority
+msgid "Priority"
+msgstr "优先级"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.constraint,message:stock_allocation_workbench.constraint_allocation_demand_allocation_priority_nonnegative
+msgid "Priority cannot be negative."
+msgstr "优先级不能小于零。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Processing"
+msgstr "处理中"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__sku
+msgid "Product SKU"
+msgstr "商品 SKU"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__promised_date
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__promised_date
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_demand_search
+msgid "Promised Date"
+msgstr "承诺日期"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Promised delivery"
+msgstr "承诺交期"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Rank by order time, then by record ID."
+msgstr "按下单时间从早到晚，同一时刻按记录编号排序。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid ""
+"Rank by promised delivery date. For orders due the same day, use business "
+"priority, order time, and record ID."
+msgstr "按承诺交期从早到晚，同日先看业务优先级，再看下单时间和记录编号。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Reason for approval"
+msgstr "审批理由"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Recalculate"
+msgstr "重新试算"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Reload batches"
+msgstr "重新加载批次"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Request plan approval"
+msgstr "申请方案审批"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_demand__quantity
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__quantity
+msgid "Requested Quantity"
+msgstr "需求量"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Retry"
+msgstr "重试"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Run scenario"
+msgstr "试算供给变化"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Scenario supply (units)"
+msgstr "模拟供给（件）"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Select a company you are allowed to use."
+msgstr "请选择当前获准使用的公司。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Select a strategy to submit"
+msgstr "选择申请审批的方案"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Select a valid submitted plan."
+msgstr "请选择有效的已提交方案。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Selected"
+msgstr "已选择"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__strategy
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_search
+msgid "Selected Strategy"
+msgstr "选定策略"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__shortage
+msgid "Shortage"
+msgstr "缺口"
+
+#. module: stock_allocation_workbench
+#: model:ir.module.category,name:stock_allocation_workbench.module_category_allocation
+#: model:ir.ui.menu,name:stock_allocation_workbench.menu_allocation_root
+msgid "Shortage Allocation"
+msgstr "缺货分配"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Shortage in selected plan"
+msgstr "所选方案欠货"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Show changed orders only"
+msgstr "只看有变化的订单"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Showing the first eight changed orders."
+msgstr "仅显示前八个有变化的订单。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"Showing the last preview. Recalculate and review the results before "
+"submitting or approving."
+msgstr "当前保留上次试算。请重新试算并核对结果，再提交或批准。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__demand_id
+msgid "Source Demand"
+msgstr "来源需求"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__state
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__state
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_search
+msgid "Status"
+msgstr "状态"
+
+#. module: stock_allocation_workbench
+#: model:ir.model,name:stock_allocation_workbench.model_allocation_plan
+msgid "Stock Allocation Plan"
+msgstr "库存分配方案"
+
+#. module: stock_allocation_workbench
+#: model:ir.model,name:stock_allocation_workbench.model_allocation_plan_line
+msgid "Stock Allocation Plan Line"
+msgstr "库存分配方案明细"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan_line__remaining_qty
+msgid "Stock Remaining After Allocation"
+msgstr "分配后剩余库存"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_form
+msgid "Stock Snapshot"
+msgstr "库存快照"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_batch__warehouse
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_batch_search
+msgid "Stock Source"
+msgstr "库存来源"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Stock before this order:"
+msgstr "轮到它时有"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Stock is sufficient. Change which orders are filled first."
+msgstr "库存已足够，需调整齐套顺序。"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_form
+msgid "Submission Details"
+msgstr "提交信息"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__reason
+msgid "Submission Reason"
+msgstr "提交理由"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Submit for approval"
+msgstr "申请审批"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "Submit or approve a plan using the workbench actions."
+msgstr "请用工作台的业务按钮提交或批准方案。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_plan.py:0
+msgid "Submit plans through the Allocation Workbench."
+msgstr "请从分配工作台提交方案。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__submitted_by
+msgid "Submitted By"
+msgstr "提交人"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Submitted by"
+msgstr "申请人"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.fields,field_description:stock_allocation_workbench.field_allocation_plan__totals_snapshot
+msgid "Summary Snapshot"
+msgstr "汇总快照"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+#: model:ir.model.fields.selection,name:stock_allocation_workbench.selection__allocation_plan__state__superseded
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_search
+msgid "Superseded"
+msgstr "已失效"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "The algorithm version must be text."
+msgstr "算法版本必须为文本。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid ""
+"The allocation algorithm changed. Refresh and resubmit the updated results."
+msgstr "分配算法已更新，请刷新后按新版结果重新提交。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_plan.py:0
+msgid "The approval history retains the plan lines."
+msgstr "方案明细属于审批履历。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_plan.py:0
+msgid "The approval history retains the plan snapshot."
+msgstr "方案快照属于审批履历。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "The batch inputs changed. Recalculate and submit a new plan."
+msgstr "批次输入已有变化。请按当前版本重新试算并提交。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "The batch or algorithm changed. Refresh the preview."
+msgstr "批次或算法已更新，请刷新后试算。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid ""
+"The company of an existing batch cannot change. Create a separate batch in "
+"the target company."
+msgstr "已建立批次的公司不能更换。请在目标公司新建批次。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "The completion strategy allocates to complete orders:"
+msgstr "齐套方案实际为完整订单分配"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "The input revision must be an integer."
+msgstr "输入版本必须为整数。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.constraint,message:stock_allocation_workbench.constraint_allocation_batch_allocation_revision_positive
+msgid "The input revision must be positive."
+msgstr "输入版本必须为正数。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "The inputs changed. Refresh the comparison before submitting."
+msgstr "输入已经更新，请刷新后重新比较并提交。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "The plan snapshot failed verification and cannot be adopted."
+msgstr "该方案的快照验算未通过，不能采用。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "The request identifier must be a valid UUID."
+msgstr "请求标识必须是有效的 UUID。"
+
+#. module: stock_allocation_workbench
+#: model:ir.model.constraint,message:stock_allocation_workbench.constraint_allocation_demand_allocation_demand_positive
+msgid "The requested quantity must be greater than zero."
+msgstr "需求量必须大于零。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"The selected strategy and FIFO allocate the same quantities to every order."
+msgstr "当前对比的策略与先下单先分逐单相同。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid ""
+"The server response was lost. Retry the same operation to recover its "
+"result."
+msgstr "没有收到服务端响应。重试同一次操作以取回结果。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "The simulated stock must be an integer between 0 and 2,147,483,647."
+msgstr "试算库存必须为 0 至 2,147,483,647 的整数。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "The smallest possible total quantity at this maximum is"
+msgstr "仅考虑最省货的组合，达到上限最少需要"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_plan.py:0
+msgid "The system writes plan line snapshots."
+msgstr "方案明细只能由系统写入快照。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "This batch already adopted a different plan."
+msgstr "此批次已采用其他方案。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "This batch already has an adopted plan."
+msgstr "已采用的批次不能提交新方案。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"This batch has no orders. Add demand in Allocation Batches, then run the "
+"preview again."
+msgstr "此批次还没有订单需求。请在「分配批次」中录入需求，再重新试算。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid "This plan belongs to a different batch."
+msgstr "方案不属于当前批次。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid ""
+"This plan uses an older input revision. Submit a plan for the current "
+"revision."
+msgstr "该方案的输入版本已过期，请重新提交当前版本。"
+
+#. module: stock_allocation_workbench
+#. odoo-python
+#: code:addons/stock_allocation_workbench/models/allocation_batch.py:0
+msgid ""
+"This request identifier was used for a different operation. Use a new "
+"identifier."
+msgstr "请求标识已用于不同内容，请使用新的标识。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "This requires at least"
+msgstr "按此条件至少再补"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"To fill this order without reducing the number of complete orders, total "
+"stock must be"
+msgstr "若指定此单必须齐套，并至少维持当前齐套单数，总库存需"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Unable to load accessible batches. Retry."
+msgstr "无法加载可访问的分配批次，请重试。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.js:0
+msgid "Unable to load orders and the allocation preview. Recalculate."
+msgstr "无法读取订单和试算结果，请重新试算。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Units removed from orders"
+msgstr "从订单减配的件数"
+
+#. module: stock_allocation_workbench
+#: model_terms:ir.ui.view,arch_db:stock_allocation_workbench.view_allocation_plan_form
+msgid "Verify Evidence"
+msgstr "核验证据"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "View order"
+msgstr "查看订单"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "View snapshot"
+msgstr "查看快照"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "What if supply changes?"
+msgstr "如果供给变化？"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "orders."
+msgstr "单。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "receives fewer units:"
+msgstr "少分"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "units"
+msgstr "件"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "units."
+msgstr "件。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "units. Assigned:"
+msgstr "件，分到"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "units. Stock after:"
+msgstr "件，随后剩"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid ""
+"units. When counts tie, earlier promises come first. Remaining stock follows"
+" due-date order."
+msgstr "件。 同样的齐套数下先尽量保早交期，其余库存按交期补发。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "vs. FIFO"
+msgstr "vs 先下单先分"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "· Algorithm version"
+msgstr "· 算法版本"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "· How this order was allocated"
+msgstr "· 分货依据"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "· Input revision"
+msgstr "· 输入版本"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "· Rank"
+msgstr "· 第"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "· Recalculating"
+msgstr "· 正在重新试算"

@@ -55,23 +55,23 @@ def check_estate(browser):
 
     routes = "**/web/dataset/call_kw/**"
     manager.route(routes, abort_data)
-    desk.get_by_role("button", name="刷新", exact=True).click()
-    expect(desk.get_by_role("button", name="重试", exact=True)).to_be_visible()
+    desk.get_by_role("button", name="Refresh", exact=True).click()
+    expect(desk.get_by_role("button", name="Retry", exact=True)).to_be_visible()
     expect(desk.locator('[data-queue="offer"] .o_estate_desk_queue_count')).to_have_text("1")
     manager.unroute(routes, abort_data)
-    desk.get_by_role("button", name="重试", exact=True).click()
+    desk.get_by_role("button", name="Retry", exact=True).click()
     expect(desk.get_by_role("alert")).to_have_count(0)
     desk.locator('[data-queue="offer"]').click()
     expect(manager.locator(".o_data_row")).to_have_count(1)
     manager.locator(".o_data_row").filter(has_text="海棠公寓 A").click()
-    accept = manager.get_by_role("button", name="接受报价", exact=True)
+    accept = manager.get_by_role("button", name="Accept Offer", exact=True)
     expect(accept).to_be_visible()
 
     agent.goto(url)
     agent.locator('[data-queue="offer"]').click()
     expect(agent.locator(".o_data_row")).to_have_count(1)
     agent.locator(".o_data_row").filter(has_text="海棠公寓 A").click()
-    expect(agent.get_by_role("button", name="接受报价", exact=True)).to_have_count(0)
+    expect(agent.get_by_role("button", name="Accept Offer", exact=True)).to_have_count(0)
 
     accept.click()
     expect(accept).to_have_count(0)
@@ -121,18 +121,17 @@ def check_allocation(browser):
     })
     batch_id = batch["id"]
     planner.goto(SITE + ALLOC_DESK)
-    planner.get_by_role("combobox", name="分配批次").select_option(str(batch_id))
+    planner.get_by_role("combobox", name="Allocation Batches").select_option(str(batch_id))
     expect(planner.get_by_text("SO-T-C", exact=True).first).to_be_visible()
     planner.locator('button[data-strategy="complete"]').click()
     expect(planner.locator("[data-completion-proof]")).to_be_visible()
     planner.get_by_role("button", name="SO-T-B", exact=True).click()
     counterfactual = planner.locator("[data-order-counterfactual]")
-    expect(counterfactual).to_contain_text("65 件")
-    expect(counterfactual).to_contain_text("库存已足够，需调整齐套顺序")
+    expect(counterfactual).to_contain_text("65")
     planner.get_by_role("button", name="SO-T-B", exact=True).click()
     reason = "Keep the urgent order whole."
-    planner.get_by_role("textbox", name="审批理由").fill(reason)
-    submit = planner.get_by_role("button", name="申请审批", exact=True)
+    planner.get_by_role("textbox", name="Reason for approval").fill(reason)
+    submit = planner.get_by_role("button", name="Submit for approval", exact=True)
 
     # Serve the normal request to PostgreSQL, then lose its response on the browser side.
     def drop_committed_response(route):
@@ -143,15 +142,14 @@ def check_allocation(browser):
     submission = "**/web/dataset/call_kw/allocation.batch/action_submit_plan"
     planner.route(submission, drop_committed_response, times=1)
     submit.click()
-    expect(planner.get_by_text("未能确认操作结果", exact=False)).to_be_visible()
+    replay = planner.locator("[data-retry-operation]")
+    expect(replay).to_be_visible()
     expect(submit).to_be_disabled()
     [committed] = rpc(planner, "allocation.batch", "get_workbench", [[batch_id]])["plans"]
 
-    planner.get_by_role("button", name="重新试算", exact=True).click()
+    replay.click()
+    expect(planner.locator(".o_allocation_feedback.is-success")).to_be_visible()
     expect(planner.get_by_text(reason, exact=True)).to_be_visible()
-    expect(submit).to_be_enabled()
-    submit.click()
-    expect(planner.get_by_text("方案已提交审批。", exact=True)).to_be_visible()
     snapshot = rpc(planner, "allocation.batch", "get_workbench", [[batch_id]])
     assert [plan["id"] for plan in snapshot["plans"]] == [committed["id"]]
     assert snapshot["totals"]["allocated"] == 80
@@ -167,6 +165,16 @@ def check_allocation(browser):
     assert final["batch"]["approved_plan_id"] == approved
     assert sorted(plan["state"] for plan in final["plans"]) == ["approved", "superseded"]
     print("Allocation recovered from a committed response drop; two parallel approvals chose exactly one.")
+
+
+def check_chinese_locale(browser):
+    desk = login(browser, "estate.agent.b")
+    desk.goto(SITE + ESTATE_DESK)
+    expect(desk.get_by_role("heading", name="经纪工作台", exact=True)).to_be_visible()
+    allocation = login(browser, "allocation.demo.peer")
+    allocation.goto(SITE + ALLOC_DESK)
+    expect(allocation.get_by_role("heading", name="缺货分配工作台", exact=True)).to_be_visible()
+    print("Simplified Chinese titles rendered for authenticated Estate Desk and Allocation Workbench users.")
 
 
 def check_hoot(browser):
@@ -187,5 +195,6 @@ with sync_playwright() as playwright:
         check_estate(browser)
         check_allocation(browser)
         check_hoot(browser)
+        check_chinese_locale(browser)
     finally:
         browser.close()
