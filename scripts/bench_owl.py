@@ -11,8 +11,8 @@ VISIT_MODEL = "estate.property.visit"
 OFFER_MODEL = "estate.property.offer"
 PROPERTY_MODEL = "estate.property"
 PROPERTIES = 40
-VISITS = 30_000
-OFFERS = 12_000
+VISITS = int(os.environ.get("ODOO_OWL_BENCH_VISITS", "30000"))
+OFFERS = int(os.environ.get("ODOO_OWL_BENCH_OFFERS", "12000"))
 SAMPLES = 30
 WARMUP = 5
 MARKER = "estate_desk.benchmark_capture"
@@ -22,6 +22,9 @@ def seed(env):
     """公开业务 ORM 生成数据，记录一个可在同一数据库复测的 UTC 时点。"""
     settings = env["ir.config_parameter"]
     if settings.get_param(MARKER):
+        previous_size = settings.get_param(f"{MARKER}.size")
+        if previous_size != f"{VISITS},{OFFERS}":
+            raise RuntimeError("以新数据量运行基准时请创建另一个专用库。")
         return fields.Datetime.to_datetime(settings.get_param(MARKER))
     if env[VISIT_MODEL].search_count([]) or env[OFFER_MODEL].search_count([]):
         raise RuntimeError("基准脚本只接受专用空库或此前由本脚本填充的库。")
@@ -68,6 +71,7 @@ def seed(env):
         ])
         offers[::2].action_submit()
     settings.set_param(MARKER, fields.Datetime.to_string(captured))
+    settings.set_param(f"{MARKER}.size", f"{VISITS},{OFFERS}")
     env.cr.commit()
     # 让 PostgreSQL 优化器使用已填充表的最新统计信息。
     env.cr.execute("ANALYZE estate_property_visit")
@@ -120,6 +124,8 @@ def summarize(samples):
 def main(env):
     if not env.cr.dbname.startswith("odoo_owl_"):
         raise RuntimeError("请使用 odoo_owl_ 开头的专用基准库。")
+    if VISITS < 1 or OFFERS < 1:
+        raise ValueError("基准要求至少一条带看与一条报价。")
     captured = seed(env)
     if os.environ.get("ODOO_OWL_SEED_ONLY") == "1":
         print(f"已准备基准数据，UTC {captured}")

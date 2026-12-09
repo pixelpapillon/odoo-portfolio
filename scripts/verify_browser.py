@@ -125,10 +125,30 @@ def check_allocation(browser):
     expect(planner.get_by_text("SO-T-C", exact=True).first).to_be_visible()
     planner.locator('button[data-strategy="complete"]').click()
     expect(planner.locator("[data-completion-proof]")).to_be_visible()
-    planner.get_by_role("textbox", name="审批理由").fill("Keep the urgent order whole.")
-    planner.get_by_role("button", name="申请审批", exact=True).click()
-    expect(planner.get_by_text("Keep the urgent order whole.", exact=True)).to_be_visible()
+    reason = "Keep the urgent order whole."
+    planner.get_by_role("textbox", name="审批理由").fill(reason)
+    submit = planner.get_by_role("button", name="申请审批", exact=True)
+
+    # Serve the normal request to PostgreSQL, then lose its response on the browser side.
+    def drop_committed_response(route):
+        forwarded = route.fetch()
+        assert "result" in forwarded.json()
+        route.abort()
+
+    submission = "**/web/dataset/call_kw/allocation.batch/action_submit_plan"
+    planner.route(submission, drop_committed_response, times=1)
+    submit.click()
+    expect(planner.get_by_text("未能确认操作结果", exact=False)).to_be_visible()
+    expect(submit).to_be_disabled()
+    [committed] = rpc(planner, "allocation.batch", "get_workbench", [[batch_id]])["plans"]
+
+    planner.get_by_role("button", name="重新试算", exact=True).click()
+    expect(planner.get_by_text(reason, exact=True)).to_be_visible()
+    expect(submit).to_be_enabled()
+    submit.click()
+    expect(planner.get_by_text("方案已提交审批。", exact=True)).to_be_visible()
     snapshot = rpc(planner, "allocation.batch", "get_workbench", [[batch_id]])
+    assert [plan["id"] for plan in snapshot["plans"]] == [committed["id"]]
     assert snapshot["totals"]["allocated"] == 80
     assert snapshot["totals"]["due_complete"] == 1 and snapshot["totals"]["complete_complete"] == 2
     assert snapshot["totals"]["next_completion_minimum_units"] == 105
@@ -141,7 +161,7 @@ def check_allocation(browser):
     final = rpc(planner, "allocation.batch", "get_workbench", [[batch_id]])
     assert final["batch"]["approved_plan_id"] == approved
     assert sorted(plan["state"] for plan in final["plans"]) == ["approved", "superseded"]
-    print("Allocation UI submitted a plan; two parallel approval requests chose exactly one.")
+    print("Allocation recovered from a committed response drop; two parallel approvals chose exactly one.")
 
 
 def check_hoot(browser):

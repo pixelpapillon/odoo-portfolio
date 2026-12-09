@@ -15,6 +15,8 @@
 
 官方对照来自关系建模、计算、动作、约束、继承五章及权限扩展。正式代码还可考虑官方练习中的最低售出比例、按版本和币种比较金额精度，以及类型和标签命名唯一性。这些是不同的业务判断。 [关系](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101/07_relations.html) · [计算](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101/08_compute_onchange.html) · [动作](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101/09_actions.html) · [约束](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101/10_constraints.html) · [继承](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101/12_inheritance.html) · [权限扩展](https://www.odoo.com/documentation/18.0/developer/tutorials/restrict_data_access.html)
 
+视频课《Actions demo》沿报价关系检验状态，再执行报价动作；《Constraints technicalities》区分简单 SQL 约束与 Python 校验。这个仓库把多会话下仍须成立的单份已接受报价和竞争草稿关闭条件分别交给唯一索引与父版本写入。 [Actions demo](https://www.odoo.com/slides/slide/actions-demo-5537) · [Constraints technicalities](https://www.odoo.com/slides/slide/constraints-technicalities-5668)
+
 ## 一条新草稿为什么会逃过原来的行锁
 
 Odoo 在本机实例上使用 PostgreSQL **Repeatable Read**。事务第一次读取后，后续查询沿用同一数据快照。锁确保操作依次进入临界区。若先完成的事务只锁住房产行并插入报价，房产行没有真正更新，随后拿到锁的旧审核事务仍可能看不见这条草稿。数据库的部分唯一索引保障最多一笔 `accepted`，对漏关的草稿没有约束。 [PostgreSQL 事务隔离](https://www.postgresql.org/docs/18/transaction-iso.html#XACT-REPEATABLE-READ) · [部分索引](https://www.postgresql.org/docs/18/indexes-partial.html)

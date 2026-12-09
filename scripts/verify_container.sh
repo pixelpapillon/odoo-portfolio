@@ -50,6 +50,13 @@ docker compose run --rm -T --no-deps -e ODOO_PORTFOLIO_VERIFY_PHASE -e ODOO_PORT
     2>&1 | tee "$evidence_dir/upgrade-check.log"
 grep -Fq 'Upgrade verified the historical FIFO approval' "$evidence_dir/upgrade-check.log"
 
+# Separate database exercises official Sales and Inventory, using only native reservation operations.
+docker compose run --rm -T --no-deps odoo --no-http --stop-after-init --without-demo=all \
+    -d portfolio_native_stock -i sale_stock,purchase_stock,mrp 2>&1 | tee "$evidence_dir/native-install.log"
+docker compose run --rm -T --no-deps odoo odoo shell --no-http -d portfolio_native_stock \
+    < scripts/probe_odoo_reservation.py 2>&1 | tee "$evidence_dir/native-reservation.log"
+grep -Fq 'Native reservation verified' "$evidence_dir/native-reservation.log"
+
 if [[ "${1:-}" == --browser ]]; then
     docker compose up -d odoo
     site="http://127.0.0.1:$ODOO_HTTP_PORT"

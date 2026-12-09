@@ -46,6 +46,8 @@
 
 以上基准用四队列业务口径复现独立查询，便于比较计算方式。实际旧提交 `e02d13b` 的浏览器只有三张卡。本地 Chrome 对两个独立库分别预热 3 次、测量 12 次。旧版每刷新发 5 次页面模型调用，新版发 1 次。通过 Playwright 从点击到重新可操作的中位数都约为 82 ms，未观察到明确的页面耗时差异。时延会受数据库分布、索引、权限规则、网络和并发负载影响。新版浏览器用键盘进入「进行中」后，A 的表格共计 3,000 条、主管 6,000 条，与卡片一致。断开一次请求后，两种角色均保留原有数据，并可通过获得焦点的「重试」恢复。 [可复现基准](../scripts/bench_owl.py)
 
+**扩展数据规模。** 换一个库，以相同布置和 30 轮方法生成 100,000 笔预约、40,000 笔报价。预览和统计仍逐轮一致。经纪人中位数 17.93 → 12.35 ms（P95 19.14 → 13.29 ms）；主管 17.69 → 9.90 ms（P95 18.56 → 10.48 ms）。每轮 SQL 均为 6 → 4。数据由正常业务 ORM 创建，两位经纪角色各负责一半房源，不能代替并发生产负载。
+
 ### 复测命令
 
 用 Odoo 18 的源码命令进入。`ODOO_CONFIG` 按本机 PostgreSQL 配置设置，先用 PostgreSQL 管理员创建一个归 Odoo 数据库账号所有的专用库（名称以 `odoo_owl_` 开头）。脚本默认填充固定场景，保留种子时点以便复跑。
@@ -61,6 +63,10 @@ export ADDONS="$ODOO_ROOT/addons,$REPO/addons"
   --without-demo=all -i estate_desk --stop-after-init
 "$ODOO_ROOT/odoo-bin" shell -c "$ODOO_CONFIG" -d "$ODOO_OWL_DB" --addons-path="$ADDONS" \
   --no-http < "$REPO/scripts/bench_owl.py"
+
+# 在另一个新装的基准库复测 10 万预约的规模。
+# 将 ODOO_OWL_DB 改为该库，然后在 shell 命令前设置：
+# ODOO_OWL_BENCH_VISITS=100000 ODOO_OWL_BENCH_OFFERS=40000
 
 "$ODOO_ROOT/odoo-bin" -c "$ODOO_CONFIG" -d "$ODOO_OWL_DB" --addons-path="$ADDONS" \
   -u estate_desk --test-tags /estate_desk --stop-after-init

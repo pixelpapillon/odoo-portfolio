@@ -36,7 +36,7 @@
 | 要求一套房只接受一笔报价 | 部分唯一索引约束已接受数量，父房产行版本协调子报价变化。两个真实数据库事务复现了旧版遗留草稿；修订后旧事务收到序列化冲突，重试后关闭竞争草稿。 |
 | 用计算字段获取最高报价 | 最高有效报价与预约、报价数量用批量数据库聚合。150 套房、6,000 笔报价和 1,500 笔带看，输出一致，SQL **8 → 3**，后端计算中位数 **53.95 → 15.69 ms**，Python 跟踪的分配峰值 **5.53 → 0.13 MB**。 |
 
-[官方教程](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101.html) · [首发与修订对照、实验命令](docs/estate-analysis.md) · [主管审核报价界面](screenshots/estate-offer.png)
+[Odoo 课上动作演示](https://www.odoo.com/slides/slide/actions-demo-5537) · [开发教程](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101.html) · [首发与修订对照、实验命令](docs/estate-analysis.md) · [主管审核报价界面](screenshots/estate-offer.png)
 
 ## Owl 经纪工作台
 
@@ -48,9 +48,9 @@
 | --- | --- |
 | 组件、统计请求、共享服务和图表 | 对接房产真实记录和岗位权限。服务端定义同一套 UTC 队列边界，统计、预览和钻取沿用相同条件；开始时归入进行中，结束时归入逾期。 |
 | 客户端服务组织数据加载 | 首发版要一次角色请求，再并行发出四个数据请求。新版合并成 **1 次业务数据 RPC**，请求数 **−80%**，串行网络轮次 **2 → 1**。 |
-| 通过组件展示状态 | 失败时保留上次数据并提供重试。用 30,000 笔带看和 12,000 笔报价做同口径测量，SQL **6 → 4**；经纪人 **12.21 → 8.62 ms**，主管 **10.74 → 7.21 ms**，均为服务器中位数。 |
+| 通过组件展示状态 | 失败时保留上次数据并提供重试。用 30,000 笔带看和 12,000 笔报价做同口径测量，SQL **6 → 4**；经纪人 **12.21 → 8.62 ms**，主管 **10.74 → 7.21 ms**，均为服务器中位数。另用 10 万笔预约和 4 万笔报价复测，主管中位数 **17.69 → 9.90 ms**。 |
 
-[官方 Dashboard 教程](https://www.odoo.com/documentation/18.0/developer/tutorials/discover_js_framework/02_build_a_dashboard.html) · [指标口径与性能复现](docs/owl-analysis.md) · [Owl 源码](addons/estate_desk/static/src)
+OWL 视频课用 CRM Leads 演示调用模型服务。这里把同一个服务用于岗位授权下的聚合快照和原生清单导航。浏览器共测 12 次刷新/角色，两版的本机完成时间都约 82 ms。 [视频课 ORM Service](https://www.odoo.com/slides/slide/orm-service-9331) · [Dashboard 教程](https://www.odoo.com/documentation/18.0/developer/tutorials/discover_js_framework/02_build_a_dashboard.html) · [指标口径与性能复现](docs/owl-analysis.md) · [Owl 源码](addons/estate_desk/static/src)
 
 ## 运行与验证
 
