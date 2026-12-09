@@ -79,16 +79,20 @@ def seed_estate(env, password):
 # Odoo shell 通过标准输入执行本文件，并在此处提供 env。
 settings = env["ir.config_parameter"]
 marker = "odoo_portfolio.demo_seeded"
+allocation_marker = "odoo_portfolio.demo_seeded.stock_allocation_v2"
 if env.cr.dbname != "odoo_portfolio":
     raise RuntimeError("请在独立的 odoo_portfolio 示例库中运行此脚本。")
-if settings.get_param(marker):
+if settings.get_param(allocation_marker):
     print("作品集演示数据已存在。")
 else:
     password = os.environ.get("ODOO_PORTFOLIO_DEMO_PASSWORD", "")
     if len(password) < 12:
         raise ValueError("请设置至少 12 字符的 ODOO_PORTFOLIO_DEMO_PASSWORD。")
-    seed_estate(env, password)
+    # 首发版本的演示库已经有房产与账号。用新种子补齐库存场景时保留它们。
+    if not settings.get_param(marker):
+        seed_estate(env, password)
+        settings.set_param(marker, "1")
     seed_allocation_demo(env, password)
-    settings.set_param(marker, "1")
+    settings.set_param(allocation_marker, "1")
     env.cr.commit()
     print("房产和缺货分配演示数据已创建。")

@@ -4,7 +4,7 @@
     # 在模块说明中描述用户可直接完成的操作。
     "summary": "查看带看安排和待确认报价",
     # 第一位版本对应运行目标 Odoo 18。
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     # 模块在 Apps 按 Sales 归类，源码沿用业务模块的 LGPL 授权。
     "category": "Sales",
     "license": "LGPL-3",
