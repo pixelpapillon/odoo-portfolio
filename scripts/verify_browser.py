@@ -125,6 +125,11 @@ def check_allocation(browser):
     expect(planner.get_by_text("SO-T-C", exact=True).first).to_be_visible()
     planner.locator('button[data-strategy="complete"]').click()
     expect(planner.locator("[data-completion-proof]")).to_be_visible()
+    planner.get_by_role("button", name="SO-T-B", exact=True).click()
+    counterfactual = planner.locator("[data-order-counterfactual]")
+    expect(counterfactual).to_contain_text("65 件")
+    expect(counterfactual).to_contain_text("库存已足够，需调整齐套顺序")
+    planner.get_by_role("button", name="SO-T-B", exact=True).click()
     reason = "Keep the urgent order whole."
     planner.get_by_role("textbox", name="审批理由").fill(reason)
     submit = planner.get_by_role("button", name="申请审批", exact=True)

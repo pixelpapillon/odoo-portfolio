@@ -1,5 +1,8 @@
 """在同一份库存快照上比较三种分货策略。"""
 
+from bisect import bisect_right
+from itertools import accumulate
+
 STRATEGIES = ("fifo", "due", "complete")
 ALGORITHM_VERSION = "2"
 
@@ -7,9 +10,8 @@ ALGORITHM_VERSION = "2"
 class _RemainingDemands:
     """维护尚未扫描的订单，支持快速求需求最小的若干单的合计。"""
 
-    def __init__(self, demands):
+    def __init__(self, ordered):
         # 叶节点使用 (数量, ID) 排序，一张订单一个位置。重复数量也可以逐单移除。
-        ordered = sorted(demands, key=lambda row: (row["quantity"], row["id"]))
         self.size = 1 << (max(1, len(ordered)) - 1).bit_length()
         self.positions = {}
         self.counts = [0] * (2 * self.size)
@@ -52,24 +54,13 @@ class _RemainingDemands:
         return total + self.sums[index]
 
 
-def _complete_first(due_queue, available_qty):
-    # 可齐套上界由需求量升序后的最可负担前缀决定。任何同样长的子集都更贵或相等。
-    needed = 0
-    prefix_cost = 0
-    next_prefix_cost = None
-    for quantity in sorted(row["quantity"] for row in due_queue):
-        if prefix_cost + quantity > available_qty:
-            next_prefix_cost = prefix_cost + quantity
-            break
-        prefix_cost += quantity
-        needed += 1
-
+def _complete_first(due_queue, by_quantity, available_qty, complete_count):
     # 此轮在最大齐套数不变的前提下，让更早交期的订单尽可能先挤进齐套集合。
-    complete_count = needed
+    needed = complete_count
     selected = []
     unselected = []
     budget = available_qty
-    remaining = _RemainingDemands(due_queue)
+    remaining = _RemainingDemands(by_quantity)
     for row in due_queue:
         remaining.remove(row["id"])
         quantity = row["quantity"]
@@ -82,7 +73,7 @@ def _complete_first(due_queue, available_qty):
             unselected.append(row)
 
     # 齐套集合先分配。余量按承诺交期发给仍欠货的订单。
-    return selected + unselected, complete_count, prefix_cost, next_prefix_cost
+    return selected + unselected
 
 
 def _allocate(queue, available_qty):
@@ -102,7 +93,13 @@ def compare_allocation(demands, available_qty):
         demands,
         key=lambda row: (row["promised_date"], -row["priority"], row["ordered_at"], row["id"]),
     )
-    complete_queue, bound, prefix_cost, next_prefix_cost = _complete_first(due_queue, available_qty)
+    by_quantity = sorted(demands, key=lambda row: (row["quantity"], row["id"]))
+    quantity_rank = {row["id"]: position for position, row in enumerate(by_quantity)}
+    prefix = list(accumulate((row["quantity"] for row in by_quantity), initial=0))
+    # 前 k 小的需求是齐套任意 k 单所需的最低库存。
+    bound = bisect_right(prefix, available_qty) - 1
+    complete_queue = _complete_first(due_queue, by_quantity, available_qty, bound)
+    other_count = max(0, bound - 1)
     allocations = {
         strategy: _allocate(queue, available_qty)
         for strategy, queue in zip(STRATEGIES, (fifo_queue, due_queue, complete_queue))
@@ -119,6 +116,13 @@ def compare_allocation(demands, available_qty):
             row[f"{strategy}_rank"] = rank
             row[f"{strategy}_remaining"] = remaining
             row[f"{strategy}_shortage"] = quantity - allocated
+        # 强制齐套本单后，用最小的其他需求补足名额。若本单已在最小前缀中，先剔除它。
+        if quantity_rank[row["id"]] < other_count:
+            minimum_units = prefix[other_count + 1]
+        else:
+            minimum_units = quantity + prefix[other_count]
+        row["forced_full_minimum_units"] = minimum_units
+        row["forced_full_extra_units"] = max(0, minimum_units - available_qty)
         row["delta"] = row["due"] - row["fifo"]  # 第一版的消费者仍可读取此字段。
         row["shortage"] = row["fifo_shortage"]
         rows.append(row)
@@ -130,8 +134,8 @@ def compare_allocation(demands, available_qty):
         "allocated": allocated_total,
         "shortage": demand_total - allocated_total,
         "complete_upper_bound": bound,
-        "bound_minimum_units": prefix_cost,
-        "next_completion_minimum_units": next_prefix_cost,
+        "bound_minimum_units": prefix[bound],
+        "next_completion_minimum_units": prefix[bound + 1] if bound < len(demands) else None,
         "complete_units": sum(row["quantity"] for row in rows if row["complete"] == row["quantity"]),
     }
     totals.update({

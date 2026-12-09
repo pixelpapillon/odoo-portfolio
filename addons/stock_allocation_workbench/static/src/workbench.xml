@@ -49,6 +49,15 @@
                                         <t t-if="row.ordered_at">下单 <t t-out="row.ordered_at"/>　</t>
                                         <t t-if="row.priority !== undefined">业务优先级 <t t-out="row.priority"/></t>
                                     </p>
+                                    <p t-if="row.forced_full_minimum_units !== undefined and row.complete &lt; row.quantity"
+                                       class="o_allocation_muted" data-order-counterfactual="">
+                                        若指定此单必须齐套，并至少维持当前齐套单数，总库存需
+                                        <b t-out="formatQty(row.forced_full_minimum_units)"/> 件。
+                                        <t t-if="row.forced_full_extra_units">
+                                            按此条件至少再补 <b t-out="formatQty(row.forced_full_extra_units)"/> 件。
+                                        </t>
+                                        <t t-else="">库存已足够，需调整齐套顺序。</t>
+                                    </p>
                                     <div class="o_allocation_rule_grid">
                                         <div t-foreach="props.strategyCodes" t-as="code" t-key="code">
                                             <strong><t t-out="strategies[code].label"/> · 第 <t t-out="row[code + '_rank']"/> 位</strong>

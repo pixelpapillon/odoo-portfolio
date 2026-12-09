@@ -18,9 +18,9 @@
 | SO-T-D | 25 | 0 | 0 | 25 |
 | **完整满足** | **4 单** | **1 单** | **1 单** | **2 单** |
 
-- **解释为什么选这两单。** 算法先算可齐套单数上界，再按交期检查能否选入订单，同时保留达到上界的可能。订单详情显示分配顺位、欠货和数量变化。
+- **解释为什么选这两单。** 算法先算可齐套单数上界，再按交期检查能否选入订单，同时保留达到上界的可能。订单详情还会算出：若必须保住这一单且维持当前齐套数，库存最低需要多少。
 - **审批和重传可追溯。** 同版本同内容的重复提交复用原方案。两次审批竞争只能采用其中一份。历史快照保留当时的算法版本与逐单分配。
-- **量化覆盖与耗时。** 4,008 个穷举组合与独立暴力求解结果一致。10,000 单混合需求场景中，三策略分别完整满足 3,342、3,334、5,756 单；本机三策略纯计算中位数约 43 ms。 [算法证明、反例与基准](docs/stock-analysis.md) · [Hypothesis 性质测试](tests/test_allocation_properties.py)
+- **量化覆盖与耗时。** 4,008 个穷举组合与独立暴力求解结果一致。10,000 单混合需求场景中，三策略分别完整满足 3,342、3,334、5,756 单；本机三策略纯计算中位数约 41 ms。 [算法证明、反例与基准](docs/stock-analysis.md) · [Hypothesis 性质测试](tests/test_allocation_properties.py)
 
 [审批履历](screenshots/allocation-approval.png) · [逐单快照](screenshots/allocation-snapshot.png) · [移动端](screenshots/allocation-mobile.png) · [算法实现](addons/stock_allocation_workbench/models/allocation.py)
 

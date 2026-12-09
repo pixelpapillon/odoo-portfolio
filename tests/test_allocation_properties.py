@@ -73,3 +73,20 @@ def test_input_order_invariance_and_capacity_monotonicity(case):
     more_stock, _ = compare_allocation(demands, capacity + 1)
     assert totals["complete_upper_bound"] <= more_stock["complete_upper_bound"] <= totals["complete_upper_bound"] + 1
     assert 0 <= more_stock["allocated"] - totals["allocated"] <= 1
+
+
+@settings(max_examples=180, deadline=None, derandomize=True)
+@given(allocation_inputs())
+def test_forced_order_threshold_against_exhaustive_cost(case):
+    demands, capacity = case
+    totals, rows = compare_allocation(demands, capacity)
+    target = max(1, totals["complete_upper_bound"])
+    for index, row in enumerate(rows):
+        feasible_costs = (
+            sum(order["quantity"] * chosen for order, chosen in zip(rows, mask, strict=True))
+            for mask in product((0, 1), repeat=len(rows))
+            if mask[index] and sum(mask) == target
+        )
+        minimum = min(feasible_costs)
+        assert row["forced_full_minimum_units"] == minimum
+        assert row["forced_full_extra_units"] == max(0, minimum - capacity)
