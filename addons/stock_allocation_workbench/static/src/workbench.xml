@@ -139,31 +139,41 @@
                     </div>
 
                     <details t-if="state.snapshot.batch.state === 'open' and state.snapshot.rows.length"
-                             class="o_allocation_panel" data-supply-scenario="1">
-                        <summary class="fw-bold">What if supply changes?</summary>
-                        <form class="d-flex align-items-end gap-2 my-2" t-on-submit.prevent="quoteSupply">
+                             class="o_allocation_panel o_allocation_scenario" data-supply-scenario="1">
+                        <summary>What if supply changes?</summary>
+                        <form class="d-flex flex-wrap align-items-end gap-2 my-3" t-on-submit.prevent="quoteSupply">
                             <label class="form-label mb-0">Scenario supply (units)
                                 <input class="form-control" type="number" min="0" max="2147483647" step="1"
                                        required="required" t-model="state.supplyQty" data-supply-qty="1"/>
                             </label>
-                            <button class="btn btn-outline-primary" type="submit" t-att-disabled="state.quotingSupply">Run scenario</button>
+                            <button class="btn o_allocation_primary" type="submit" t-att-disabled="state.quotingSupply">Run scenario</button>
                         </form>
                         <p t-if="state.supplyError" class="text-danger" role="alert" t-out="state.supplyError"/>
                         <div t-if="state.supplyQuote" aria-live="polite" data-supply-impact="1">
-                            <p>
-                                <strong>Complete orders</strong>
-                                <t t-out="state.supplyQuote.baseline_totals.complete_complete"/> →
-                                <t t-out="state.supplyQuote.totals.complete_complete"/>.
-                                <strong>Newly complete</strong> <t t-out="state.supplyQuote.newly_complete"/>.
-                                <strong>No longer complete</strong> <t t-out="state.supplyQuote.no_longer_complete"/>.
-                                <strong>Units removed from orders</strong> <t t-out="state.supplyQuote.units_taken"/>.
-                            </p>
-                            <ul t-if="state.supplyQuote.changes.length" class="mb-0">
+                            <dl class="o_allocation_scenario_metrics">
+                                <div>
+                                    <dt>Complete orders</dt>
+                                    <dd><t t-out="state.supplyQuote.baseline_totals.complete_complete"/> → <t t-out="state.supplyQuote.totals.complete_complete"/></dd>
+                                </div>
+                                <div>
+                                    <dt>Newly complete</dt><dd t-out="state.supplyQuote.newly_complete"/>
+                                </div>
+                                <div>
+                                    <dt>No longer complete</dt><dd t-out="state.supplyQuote.no_longer_complete"/>
+                                </div>
+                                <div>
+                                    <dt>Units removed from orders</dt><dd t-out="state.supplyQuote.units_taken"/>
+                                </div>
+                            </dl>
+                            <ul t-if="state.supplyQuote.changes.length" class="o_allocation_scenario_changes list-unstyled">
                                 <li t-foreach="state.supplyQuote.changes.slice(0, 8)" t-as="change" t-key="change.id">
-                                    <strong t-out="change.reference"/> <t t-out="change.before"/> → <t t-out="change.after"/>
+                                    <strong t-out="change.reference"/>
+                                    <span t-att-class="change.delta &gt; 0 ? 'is-gain' : 'is-loss'">
+                                        <t t-out="change.before"/> → <t t-out="change.after"/>
+                                    </span>
                                 </li>
                             </ul>
-                            <p t-if="state.supplyQuote.changes.length &gt; 8">Showing the first eight changed orders.</p>
+                            <p t-if="state.supplyQuote.changes.length &gt; 8" class="mb-0">Showing the first eight changed orders.</p>
                         </div>
                     </details>
 

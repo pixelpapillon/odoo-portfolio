@@ -84,6 +84,12 @@ V2 新方案保存三套计算和版本。V1 已审批记录继续显示冻结�
 打开规划中的批次，可输入一个替代库存数量。服务器复用同一批需求的三种排序、需求前缀和初始树索引，对原库存和替代库存分别精确试算。每次查询的可变树独立，因此不会污染下一次结果。复杂度仍由逐单选取决定，为 $O(n\log n)$。这个操作不会写库存、创建方案或改变输入版本。界面列出新增齐套、失去齐套、被移走的件数和变动订单。库存由 3 提升至 4 时，先到期的 3 件单可能失去齐套，2 张 2 件单新获齐套。多出 1 件会伴随 3 件重新分配。 [准备队列与查询](../addons/stock_allocation_workbench/models/allocation.py) · [精确试算入口](../addons/stock_allocation_workbench/models/allocation_batch.py)
 
 
+在本机用相同需求连续测 7 个供给场景，每种方式重复 7 轮并交替执行。比较完整输出后，1,000 单的中位时间从 22.84 ms 降到 18.80 ms，10,000 单从 328.05 ms 降到 273.83 ms。复用时间包括第一次准备，计时只覆盖 Python。
+
+```bash
+python3 scripts/bench_allocation.py --supply-sweep --sizes 1000 10000 --repeats 7
+```
+
 对审计导出使用同一独立验算器。把有权限读取的方案数据导出成 JSON，字段 `inputs`、`totals`、`rows`、`strategy`、`digest` 分别对应 `snapshot_inputs`、`totals_snapshot`、`rows_snapshot`、`strategy` 和 `snapshot_digest`。然后运行以下命令，成功输出 `verified`，验证出错返回非零退出码。SHA-256 用于核对证据一致性，可信来源仍由 Odoo 审计与权限确定。
 
 ```bash

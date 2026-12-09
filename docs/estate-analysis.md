@@ -2,6 +2,8 @@
 
 本页比较三份东西：Odoo 18 官方示例提出的业务要求、仓库首发提交 `e02d13b`，以及这一轮对 `estate_practice` 的修订。在 Odoo 18 Community、PostgreSQL 18 和 Python 3.12 环境里，修订后的新装和旧库升级均通过 6 项 Odoo 事务测试。两事务实测发现并修正了并发时遗留草稿报价的问题。聚合基准以相同输入验证输出一致，耗时中位数从 53.95 ms 降到 15.69 ms。 [后端模型](../addons/estate_practice/models/estate_property.py) · [报价模型](../addons/estate_practice/models/estate_offer.py) · [回归用例](../addons/estate_practice/tests/test_estate_practice.py)
 
+新版的跨模型收尾、公司隔离及请求回执另见当前实现。下文的性能数据来自此前的统计重构。 [新版交易生命周期](estate-lifecycle.md)
+
 ## 官方教程、首发实现和这一轮的区别
 
 | 关注点 | Odoo 18 官方房产练习 | 首发 `e02d13b` | 当前修订 |

@@ -27,6 +27,8 @@ ODOO_HTTP_PORT=8086 ./scripts/verify_container.sh --browser
 
 验收覆盖空库安装、旧库生成成交和旧策略审批、升级后核对旧记录、队列网络失败恢复、提交已经落库但回复丢失后的恢复、缺货策略与并发审批、原生销售单预留和释放、Owl HOOT。输出在 `.verification/`。 [验证脚本](../scripts/verify_container.sh) · [CI 工作流](../.github/workflows/verify.yml)
 
+如需连接正式的 Sales/Inventory 交货，按可选插件单独安装。 [原生库存执行](native-inventory.md)
+
 ## 用 Odoo 源码安装三套应用
 
 准备 Odoo 18 Community 源码、该版本所需的 Python 依赖和 PostgreSQL。以下命令使用 Odoo 源码启动方式，在同一终端执行。将两个目录变量改为你机器上的路径。若 PostgreSQL 使用单独的用户、端口或密码，可在 `ODOO_CONFIG` 指定的 Odoo 配置文件中设置 `db_host`、`db_port`、`db_user` 和 `db_password`。由 PostgreSQL 管理员先创建 `odoo_portfolio`，并把数据库所有者设为 Odoo 的连接用户。
@@ -73,7 +75,9 @@ unset ODOO_PORTFOLIO_DEMO_PASSWORD
 | 查看所有演示批次和批准方案 | `allocation.demo.manager` |
 | 华南仓的独立数据范围 | `allocation.demo.peer` |
 
-1. 用房产主管打开 **房产管理 → 工作台**，点击待确认报价，打开「海棠公寓 A」的报价并接受。回到房源档案确认成交，查看价格回填和状态变化。
+英语是界面源语言。可在 Odoo 中启用简体中文并切换用户语言。界面标签与示例名称遵循各自语言设置。 [语言与性能](performance.md)
+
+1. 用房产主管打开 **Real Estate → Estate Desk**，点击待确认报价，打开「海棠公寓 A」的报价并接受。回到房源档案确认成交，查看价格回填和状态变化。
 2. 用计划员打开 **缺货分配** 的「华东仓 · 齐套策略对比」批次，切换三套策略，对照 SO-T-B 和 SO-T-D 的分配数量。选择齐套最大化，填写原因并申请审批。
 3. 用主管批准这份方案，点 **查看快照**，核对逐单分配、算法版本、申请和审批信息。每批次对应一个仓库和 SKU，批准生成可追溯的分配计划。
 

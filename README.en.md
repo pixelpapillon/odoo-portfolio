@@ -18,7 +18,7 @@ Upcoming, in-progress, and overdue viewings are separated by one server timestam
 
 For one SKU and integer units, the third policy first maximizes the number of entire orders fulfilled and then prefers the earliest due orders whenever that preserves the maximum. The order-size prefix provides a tight upper bound. Submission stores a canonical input snapshot, policy identifier, SHA-256 digest and results. A separate implementation checks both the digest and decision semantics. Legacy plans retain their original evidence coverage.
 
-The supply-scenario panel reuses prepared order structures within a what-if comparison and reports which orders gain or lose units, including orders no longer filled in full. A stable request key retrieves an earlier result after inputs or approval status have changed. [Proof, stability and historical compatibility](docs/stock-analysis.md) · [Offline verifier](scripts/check_allocation_evidence.py)
+The supply-scenario panel reuses prepared order structures within a what-if comparison and reports which orders gain or lose units, including orders no longer filled in full. A stable request key retrieves an earlier result after inputs or approval status have changed. [Proof, stability and historical compatibility](docs/stock-analysis.md) · [Offline verifier](scripts/check_allocation_evidence.py) · [Supply scenario screenshot](screenshots/allocation-supply-scenario.png)
 
 ## Native Inventory integration
 

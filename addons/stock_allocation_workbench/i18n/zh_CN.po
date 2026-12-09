@@ -1149,3 +1149,15 @@ msgstr "· 第"
 #: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
 msgid "· Recalculating"
 msgstr "· 正在重新试算"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Recover the previous result before starting another approval or submission."
+msgstr "请先找回上次操作的结果，再开始新的审批或提交。"
+
+#. module: stock_allocation_workbench
+#. odoo-javascript
+#: code:addons/stock_allocation_workbench/static/src/workbench.xml:0
+msgid "Retry previous operation"
+msgstr "重试上次操作"
