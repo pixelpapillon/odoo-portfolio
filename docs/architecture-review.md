@@ -40,7 +40,9 @@
 3. **执行。** 在独立原生库存事务重新解析并校验移动与可用量，按稳定顺序交给 picking 或 move 的预留入口。Odoo 的 `action_assign` 会用自身优先级排序和预留，批量调用它不能假设逐数量复现规划结果。若要求精确限定每单预留量，需要验证原生拆分和补单能否保持销售链与已分配量。用户权限不足、已部分预留、批次/序列号不符、库存被其他事务取得都可使执行效果偏离计划。 [Odoo picking 的 `action_assign`](https://github.com/odoo/odoo/blob/18.0/addons/stock/models/stock_picking.py) · [OCA ATP Release](https://github.com/OCA/stock-logistics-reservation/tree/18.0/stock_available_to_promise_release)
 4. **核对与补偿。** 对同一计划保留唯一执行引用，再读取原生已预留量和履行状态。补偿通过标准解预留、取消或退货流程记录结果，已完成的库存移动遵循库存与会计审计。ERPNext 的预约记录把凭证、预留和取消关联起来，可用于对照这一界线。 [ERPNext 库存预约实现](https://github.com/frappe/erpnext/blob/version-15/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py)
 
-集成的关键验收是两个独立订单竞争相同库存、同一执行请求重放、预留后取消、序列号与多 UoM 不能精确表示、已预留部分与新计划的差额、以及公司规则阻止使用另一公司的库存。以上接口为设计契约，仓库中的批准动作仍只生成内部计划。
+在独立的 Odoo 18 容器里完成了一个原生验证。两个销售单各要 2 件，现有库存 3 件。通过原生预留得到 2 + 1，第二单重复请求仍是 2 + 1，解除第一单预留再尝试得 0 + 2。物理库存一直为 3；销售行与库存移动保持关联；原生 UoM 换算一打为 12 件。PO/MRP 在该验证库中安装，交期供给映射和执行桥仍按上述接口设计。 [原生验证脚本](../scripts/probe_odoo_reservation.py) · [容器 CI 结果](https://github.com/pixelpapillon/odoo-portfolio/actions/runs/48232517080)
+
+从工作台批准走到生产执行，还需要同时验证两个事务竞争原生库存、同一执行指令跨进程重放、已部分交付时的补偿、序列号或 UoM 无法精确表示、以及公司规则的隔离。仓库中的批准动作生成内部计划。
 
 ## PostgreSQL 索引实验
 

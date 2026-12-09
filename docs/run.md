@@ -25,7 +25,7 @@ python3 -m playwright install chromium
 ODOO_HTTP_PORT=8086 ./scripts/verify_container.sh --browser
 ```
 
-验收覆盖空库安装、旧库生成成交和旧策略审批、升级后核对旧记录、队列网络失败恢复、提交已经落库但回复丢失后的恢复、缺货策略与并发审批、Owl HOOT。输出在 `.verification/`。 [验证脚本](../scripts/verify_container.sh) · [CI 工作流](../.github/workflows/verify.yml)
+验收覆盖空库安装、旧库生成成交和旧策略审批、升级后核对旧记录、队列网络失败恢复、提交已经落库但回复丢失后的恢复、缺货策略与并发审批、原生销售单预留和释放、Owl HOOT。输出在 `.verification/`。 [验证脚本](../scripts/verify_container.sh) · [CI 工作流](../.github/workflows/verify.yml)
 
 ## 用 Odoo 源码安装三套应用
 
