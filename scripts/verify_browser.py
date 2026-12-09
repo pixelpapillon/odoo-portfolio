@@ -43,7 +43,7 @@ def check_estate(browser):
     manager.goto(url)
     desk = manager.locator(".o_estate_desk")
     expect(desk).to_be_visible()
-    expect(desk.locator('[data-queue="offers"] .o_estate_desk_queue_count')).to_have_text("1")
+    expect(desk.locator('[data-queue="offer"] .o_estate_desk_queue_count')).to_have_text("1")
     expect(desk.get_by_text("海棠公寓 A · 明日带看", exact=True)).to_be_visible()
 
     # 模拟传输中断，保留工作台最后一次成功读到的队列。
@@ -57,20 +57,20 @@ def check_estate(browser):
     manager.route(routes, abort_data)
     desk.get_by_role("button", name="刷新", exact=True).click()
     expect(desk.get_by_role("button", name="重试", exact=True)).to_be_visible()
-    expect(desk.locator('[data-queue="offers"] .o_estate_desk_queue_count')).to_have_text("1")
+    expect(desk.locator('[data-queue="offer"] .o_estate_desk_queue_count')).to_have_text("1")
     manager.unroute(routes, abort_data)
     desk.get_by_role("button", name="重试", exact=True).click()
     expect(desk.get_by_role("alert")).to_have_count(0)
-    desk.locator('[data-queue="offers"]').click()
+    desk.locator('[data-queue="offer"]').click()
     expect(manager.locator(".o_data_row")).to_have_count(1)
-    manager.get_by_text("海棠公寓 A", exact=True).first.click()
+    manager.locator(".o_data_row").filter(has_text="海棠公寓 A").click()
     accept = manager.get_by_role("button", name="接受报价", exact=True)
     expect(accept).to_be_visible()
 
     agent.goto(url)
-    agent.locator('[data-queue="offers"]').click()
+    agent.locator('[data-queue="offer"]').click()
     expect(agent.locator(".o_data_row")).to_have_count(1)
-    agent.get_by_text("海棠公寓 A", exact=True).first.click()
+    agent.locator(".o_data_row").filter(has_text="海棠公寓 A").click()
     expect(agent.get_by_role("button", name="接受报价", exact=True)).to_have_count(0)
 
     accept.click()
@@ -116,15 +116,22 @@ def competing_approvals(browser, batch_id, plan_ids):
 
 def check_allocation(browser):
     planner = login(browser, "allocation.demo.planner")
-    [batch] = rpc(planner, "allocation.batch", "search_read", [[]], {"fields": ["name", "revision"]})
+    [batch] = rpc(planner, "allocation.batch", "search_read", [[["sku", "=", "FILTER-X3"]]], {
+        "fields": ["name", "revision"],
+    })
     batch_id = batch["id"]
     planner.goto(SITE + ALLOC_DESK)
-    expect(planner.get_by_text("SO-C", exact=True).first).to_be_visible()
+    planner.get_by_role("combobox", name="分配批次").select_option(str(batch_id))
+    expect(planner.get_by_text("SO-T-C", exact=True).first).to_be_visible()
+    planner.locator('button[data-strategy="complete"]').click()
+    expect(planner.locator("[data-completion-proof]")).to_be_visible()
     planner.get_by_role("textbox", name="审批理由").fill("Keep the urgent order whole.")
     planner.get_by_role("button", name="申请审批", exact=True).click()
     expect(planner.get_by_text("Keep the urgent order whole.", exact=True)).to_be_visible()
     snapshot = rpc(planner, "allocation.batch", "get_workbench", [[batch_id]])
-    assert snapshot["totals"]["allocated"] == 100
+    assert snapshot["totals"]["allocated"] == 80
+    assert snapshot["totals"]["due_complete"] == 1 and snapshot["totals"]["complete_complete"] == 2
+    assert snapshot["totals"]["next_completion_minimum_units"] == 105
     [first] = snapshot["plans"]
     alternative = "fifo" if first["strategy"] != "fifo" else "due"
     other_plan = rpc(planner, "allocation.batch", "action_submit_plan", [

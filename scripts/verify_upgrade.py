@@ -21,6 +21,8 @@ if phase == "baseline":
     offer.property_id.with_user(property_manager).action_mark_sold()
     env.cr.commit()
 elif phase == "current":
+    from odoo.addons.stock_allocation_workbench.demo.seed import seed_allocation_demo
+
     batch = env.ref("stock_allocation_workbench.seed_batch_peer")
     plan = batch.approved_plan_id
     assert (batch.state, plan.state, plan.strategy, len(plan.line_ids)) == ("approved", "approved", "fifo", 1)
@@ -28,6 +30,10 @@ elif phase == "current":
     sold = env["estate.property"].search([("name", "=", "桂花花园 B")], limit=1)
     assert sold.state == "sold" and sold.selling_price == 490000
     assert sold.accepted_offer_id.property_id == sold
+    # 刷新当前种子只会补上新增的展示批次，旧方案及已成交房源保持原样。
+    seed_allocation_demo(env, os.environ["ODOO_PORTFOLIO_DEMO_PASSWORD"])
+    assert sold.state == "sold" and batch.approved_plan_id == plan
+    env.cr.commit()
     print("Upgrade verified the historical FIFO approval, 12 units and sale source offer.")
 else:
     raise ValueError(f"Unknown verification phase: {phase}")

@@ -2,16 +2,17 @@
 <templates xml:space="preserve">
     <!-- 表格只负责展示与解释。试算和权限判断由后端负责。 -->
     <t t-name="stock_allocation_workbench.AllocationComparison">
-        <div t-if="visibleRows.length" class="o_allocation_table_scroll" tabindex="0" role="region" aria-label="两种分货方案的逐单对比">
+        <div t-if="visibleRows.length" class="o_allocation_table_scroll" tabindex="0" role="region" aria-label="分货方案的逐单对比">
             <table class="o_allocation_compare">
                 <thead>
                     <tr>
                         <th scope="col" class="o_allocation_order_col">订单 / 客户</th>
                         <th scope="col">承诺交期</th>
                         <th scope="col" class="o_allocation_num">需求</th>
-                        <th scope="col" class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'fifo'}">先下单先分</th>
-                        <th scope="col" class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'due'}">交期优先</th>
-                        <th scope="col" class="o_allocation_num o_allocation_delta_col">交期方案增减</th>
+                        <th t-foreach="props.strategyCodes" t-as="code" t-key="code" scope="col"
+                            class="o_allocation_num" t-att-class="{'is-selected': props.strategy === code}"
+                            t-out="strategies[code].label"/>
+                        <th scope="col" class="o_allocation_num o_allocation_delta_col"><t t-out="strategies[comparisonStrategy].label"/> vs 先下单先分</th>
                         <th scope="col" class="o_allocation_num">所选方案欠货</th>
                     </tr>
                 </thead>
@@ -30,14 +31,15 @@
                             </th>
                             <td><time t-att-datetime="row.promised_date" t-out="row.promised_date"/></td>
                             <td class="o_allocation_num" t-out="formatQty(row.quantity)"/>
-                            <td class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'fifo'}" t-out="formatQty(row.fifo)"/>
-                            <td class="o_allocation_num" t-att-class="{'is-selected': props.strategy === 'due'}" t-out="formatQty(row.due)"/>
+                            <td t-foreach="props.strategyCodes" t-as="code" t-key="code" class="o_allocation_num"
+                                t-att-data-allocation="code" t-att-class="{'is-selected': props.strategy === code}"
+                                t-out="formatQty(row[code])"/>
                             <!-- 正负符号提供独立于颜色的比较线索。 -->
-                            <td class="o_allocation_num o_allocation_delta_col" t-att-class="{'is-gain': row.delta > 0, 'is-loss': row.delta &lt; 0}" t-out="formatDelta(row.delta)"/>
+                            <td class="o_allocation_num o_allocation_delta_col" t-att-class="{'is-gain': rowDelta(row) > 0, 'is-loss': rowDelta(row) &lt; 0}" t-out="formatDelta(rowDelta(row))"/>
                             <td class="o_allocation_num" t-out="formatQty(rowShortage(row, props.strategy))"/>
                         </tr>
                         <tr t-if="state.expandedRow === row.id" class="o_allocation_explanation_row">
-                            <td colspan="7">
+                            <td t-att-colspan="5 + props.strategyCodes.length">
                                 <div class="o_allocation_explanation">
                                     <div class="o_allocation_explanation_head">
                                         <strong>订单 <t t-out="row.reference"/> · 分货依据</strong>
@@ -48,15 +50,10 @@
                                         <t t-if="row.priority !== undefined">业务优先级 <t t-out="row.priority"/></t>
                                     </p>
                                     <div class="o_allocation_rule_grid">
-                                        <div>
-                                            <strong>先下单先分 · 第 <t t-out="row.fifo_rank"/> 位</strong>
-                                            <p t-out="strategies.fifo.rule"/>
-                                            <p>轮到它时有 <b t-out="formatQty(row.fifo_remaining + row.fifo)"/> 件，分到 <b t-out="formatQty(row.fifo)"/> 件，随后剩 <b t-out="formatQty(row.fifo_remaining)"/> 件。</p>
-                                        </div>
-                                        <div>
-                                            <strong>交期优先 · 第 <t t-out="row.due_rank"/> 位</strong>
-                                            <p t-out="strategies.due.rule"/>
-                                            <p>轮到它时有 <b t-out="formatQty(row.due_remaining + row.due)"/> 件，分到 <b t-out="formatQty(row.due)"/> 件，随后剩 <b t-out="formatQty(row.due_remaining)"/> 件。</p>
+                                        <div t-foreach="props.strategyCodes" t-as="code" t-key="code">
+                                            <strong><t t-out="strategies[code].label"/> · 第 <t t-out="row[code + '_rank']"/> 位</strong>
+                                            <p t-out="strategies[code].rule"/>
+                                            <p>轮到它时有 <b t-out="formatQty(row[code + '_remaining'] + row[code])"/> 件，分到 <b t-out="formatQty(row[code])"/> 件，随后剩 <b t-out="formatQty(row[code + '_remaining'])"/> 件。</p>
                                         </div>
                                     </div>
                                 </div>
@@ -66,7 +63,7 @@
                 </tbody>
             </table>
         </div>
-        <p t-elif="props.changedOnly" class="o_allocation_empty">两种策略给每笔订单分配的数量都相同。</p>
+        <p t-elif="props.changedOnly" class="o_allocation_empty">当前对比的策略与先下单先分逐单相同。</p>
         <p t-else="" class="o_allocation_empty">此批次还没有订单需求。请在「分配批次」中录入需求，再重新试算。</p>
     </t>
 
@@ -130,7 +127,7 @@
                             <span t-att-style="'width: ' + capacityShare + '%'"/>
                         </div>
                         <p class="o_allocation_supply_label">
-                            两种方案均分配 <strong t-out="formatQty(state.snapshot.totals.allocated)"/> 件
+                            各方案均分配 <strong t-out="formatQty(state.snapshot.totals.allocated)"/> 件
                             <span t-if="state.loadingPreview" role="status"> · 正在重新试算</span>
                         </p>
                     </div>
@@ -147,20 +144,28 @@
                                 <span class="o_allocation_filter_count" t-out="changedCount"/>
                             </label>
                         </header>
-                        <!-- 点击选择准备提交的策略，两种试算始终保留在表格中。 -->
+                        <p t-if="state.snapshot.algorithm_version === '1'" class="o_allocation_muted">
+                            历史审批快照 · 算法版本 1 · 原有两套方案和排序。
+                        </p>
+                        <!-- 只显示当前预览或冻结快照独立存储的策略，不改写旧审批结果。 -->
                         <div class="o_allocation_strategies" role="group" aria-label="选择申请审批的方案">
-                            <button type="button" data-strategy="fifo" t-att-aria-pressed="state.strategy === 'fifo' ? 'true' : 'false'"
-                                    t-att-disabled="state.writing" t-on-click="() => this.setStrategy('fifo')">
-                                <span><strong>先下单先分</strong><small>完整满足</small></span>
-                                <span class="o_allocation_ratio"><b t-out="state.snapshot.totals.fifo_complete"/> / <t t-out="state.snapshot.rows.length"/></span>
-                            </button>
-                            <button type="button" data-strategy="due" t-att-aria-pressed="state.strategy === 'due' ? 'true' : 'false'"
-                                    t-att-disabled="state.writing" t-on-click="() => this.setStrategy('due')">
-                                <span><strong>交期优先</strong><small>完整满足</small></span>
-                                <span class="o_allocation_ratio"><b t-out="state.snapshot.totals.due_complete"/> / <t t-out="state.snapshot.rows.length"/></span>
+                            <button t-foreach="strategyCodes" t-as="code" t-key="code" type="button"
+                                    t-att-data-strategy="code" t-att-aria-pressed="state.strategy === code ? 'true' : 'false'"
+                                    t-att-disabled="state.writing" t-on-click="() => this.setStrategy(code)">
+                                <span><strong t-out="strategies[code].label"/><small>完整满足</small></span>
+                                <span class="o_allocation_ratio"><b t-out="state.snapshot.totals[code + '_complete']"/> / <t t-out="state.snapshot.rows.length"/></span>
                             </button>
                         </div>
-                        <AllocationComparison rows="state.snapshot.rows" strategy="state.strategy"
+                        <div t-if="strategyCodes.includes('complete') and state.snapshot.rows.length" class="o_allocation_bound" data-completion-proof="true">
+                            <p><strong>齐套上限 <t t-out="state.snapshot.totals.complete_upper_bound"/> 单。</strong>
+                                仅考虑最省货的组合，达到上限最少需要 <t t-out="formatQty(state.snapshot.totals.bound_minimum_units)"/> 件。
+                                <t t-if="state.snapshot.totals.next_completion_minimum_units !== null">再多齐套一单至少需要 <t t-out="formatQty(state.snapshot.totals.next_completion_minimum_units)"/> 件。</t>
+                                <t t-else="">本批次可以齐套所有订单。</t>
+                            </p>
+                            <p>齐套方案实际为完整订单分配 <t t-out="formatQty(state.snapshot.totals.complete_units)"/> 件。
+                                同样的齐套数下先尽量保早交期，其余库存按交期补发。</p>
+                        </div>
+                        <AllocationComparison rows="state.snapshot.rows" strategyCodes="strategyCodes" strategy="state.strategy"
                                               changedOnly="state.changedOnly" onOpenOrder.bind="openOrder"/>
                     </section>
 
@@ -169,7 +174,7 @@
                             <h2>申请审批</h2>
                             <p>已选择 <strong t-out="strategies[state.strategy].label"/> · 输入版本 <t t-out="state.snapshot.batch.revision"/></p>
                             <p t-if="biggestLoss" class="is-loss">
-                                与先下单先分相比，订单 <strong t-out="biggestLoss.reference"/> 少分 <strong t-out="formatQty(-biggestLoss.delta)"/> 件。
+                                与先下单先分相比，订单 <strong t-out="biggestLoss.reference"/> 少分 <strong t-out="formatQty(biggestLoss.fifo - biggestLoss[state.strategy])"/> 件。
                             </p>
                         </div>
                         <form t-on-submit.prevent="submitPlan">
@@ -193,12 +198,15 @@
                                     <div class="o_allocation_plan_title">
                                         <strong t-out="strategies[plan.strategy]?.label || plan.strategy"/>
                                         <span class="o_allocation_plan_status" t-att-class="'is-' + plan.state" t-out="planStates[plan.state] || plan.state"/>
-                                        <span class="o_allocation_muted">输入版本 <t t-out="plan.revision"/></span>
+                                        <span class="o_allocation_muted">输入版本 <t t-out="plan.revision"/> · 算法版本 <t t-out="plan.algorithm_version"/></span>
                                     </div>
                                     <p t-if="plan.reason" class="o_allocation_reason" t-out="plan.reason"/>
                                     <p t-if="plan.submitted_by or plan.approved_by" class="o_allocation_muted">
                                         <t t-if="plan.submitted_by">申请 <t t-out="plan.submitted_by"/> <t t-out="formatPlanTime(plan.submitted_at)"/></t>
                                         <t t-if="plan.approved_by">　批准 <t t-out="plan.approved_by"/> <t t-out="formatPlanTime(plan.approved_at)"/></t>
+                                    </p>
+                                    <p t-if="plan.algorithm_version !== state.snapshot.algorithm_version" class="o_allocation_muted">
+                                        查看快照可核对该方案提交时的原始算法和结果。
                                     </p>
                                     <p t-if="plan.state === 'submitted' and plan.revision !== state.snapshot.batch.revision" class="is-loss">
                                         批次输入已有变化。请按当前版本重新试算并提交。

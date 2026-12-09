@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <!-- 使用原生 button 让整张队列卡片可通过 Tab、Enter、Space 操作。 -->
     <t t-name="estate_desk.EstateQueueCard">
-        <button type="button" class="o_estate_desk_queue" t-att-class="'is-' + props.queue.tone"
+        <button type="button" class="o_estate_desk_queue" t-att-class="'is-' + props.queue.key"
                 t-att-data-queue="props.queue.key" t-on-click="() => props.onOpen(props.queue)">
             <!-- 队列名、数值和条件描述共同组成按钮的可读标签。 -->
             <span class="o_estate_desk_queue_label" t-esc="props.queue.label"/>
@@ -60,7 +60,7 @@
                 <t t-if="state.snapshot">
                     <p class="o_estate_desk_updated" aria-live="polite">
                         <t t-if="state.loading">正在更新工作台数据</t>
-                        <t t-else="">更新于 <t t-esc="state.snapshot.updatedAt"/></t>
+                        <t t-else="">统计时点 <t t-esc="state.snapshot.updatedAt"/> · 点击卡片查看当前清单</t>
                     </p>
 
                     <!-- 用 key 关联卡片，绑定父组件方法后子组件能够请求打开原生列表。 -->
@@ -92,7 +92,7 @@
                                 </button>
                             </li>
                         </ul>
-                        <!-- 空列表说明目前没有即将开始的预约，三张待办卡仍保留可读的计数。 -->
+                        <!-- 空列表说明目前没有即将开始的预约，待办卡仍各自显示计数。 -->
                         <p t-else="" class="o_estate_desk_empty">暂无尚未开始的带看安排。</p>
                     </section>
                 </t>

@@ -1,56 +1,59 @@
-# Odoo 开发作品集
+# Odoo 18 · 交易与分配决策
 
-**缺货分配决策 · 房产交易管理 · Owl 经纪工作台**
+三个可安装的 Odoo Community 模块。房产交易约束报价和成交的写入顺序，Owl 按当前岗位组织待办，缺货工作台在同一份库存上计算并解释分配方案。
 
-基于 **Odoo 18 Community** 的三个可安装模块。从 Python 业务规则、权限和数据一致性，到 Owl 交互、原生视图和端到端演示。
-
-[缺货分配](#缺货分配工作台) · [房产管理](#房产管理) · [Owl 经纪工作台](#owl-经纪工作台) · [安装与演示](docs/run.md)
+[缺货分配](#缺货分配工作台) · [房产管理](#房产管理) · [Owl 经纪工作台](#owl-经纪工作台) · [安装与验证](docs/run.md) · [架构审查与机制实验](docs/architecture-review.md)
 
 ## 缺货分配工作台
 
-**库存只够发 100 件，三张订单共要 160 件。** 计划员在同一张表里对比先下单先分和交期优先，查看每张订单的分配差额，提交一份有明确取舍的方案。
+**80 件库存，四张订单需求 160 件。** 两套顺序规则均完整满足 1 单；齐套最大化完整满足 2 单，而且保住最早到期的大单。要完整满足第 3 单，库存至少要有 **105 件**。
 
-![缺货工作台显示 160 件需求、100 件可分配、60 件缺口，并排对比两套策略的逐单结果](screenshots/allocation-comparison.png)
+![缺货工作台并排展示 FIFO、交期优先和齐套最大化，以及提高齐套数的最低库存](screenshots/allocation-comparison.png)
 
-| 订单 | 需求 | 先下单先分 | 交期优先 | 切换至交期优先 |
+| 订单 | 需求 | 先下单先分 | 交期优先 | 齐套最大化 |
 | --- | ---: | ---: | ---: | ---: |
-| SO-A | 60 | 60 | 0 | −60 |
-| SO-B | 60 | 40 | 60 | +20 |
-| SO-C | 40 | 0 | 40 | +40 |
-| **完整满足** | **3 单** | **1 单** | **2 单** | **+1 单** |
+| SO-T-A | 55 | 55 | 55 | 55 |
+| SO-T-B | 40 | 25 | 25 | 0 |
+| SO-T-C | 40 | 0 | 0 | 0 |
+| SO-T-D | 25 | 0 | 0 | 25 |
+| **完整满足** | **4 单** | **1 单** | **1 单** | **2 单** |
 
-- **解释每一笔分配**。点开订单能看到策略排序、轮到该单时的可用量及欠货量。
-- **把决策留在系统里**。计划员写明理由，主管批准。方案保留输入版本、逐单分配快照、申请人和审批人。
-- **拦截过期审批**。库存或订单需求变动后，旧方案无法批准。同一批次只能批准一份方案。
+- **解释为什么选这两单。** 算法先算可齐套单数上界，再按交期检查能否选入订单，同时保留达到上界的可能。订单详情显示分配顺位、欠货和数量变化。
+- **审批和重传可追溯。** 同版本同内容的重复提交复用原方案。两次审批竞争只能采用其中一份。历史快照保留当时的算法版本与逐单分配。
+- **量化覆盖与耗时。** 4,008 个穷举组合与独立暴力求解结果一致。10,000 单混合需求场景中，三策略分别完整满足 3,342、3,334、5,756 单；本机三策略纯计算中位数约 43 ms。 [算法证明、反例与基准](docs/stock-analysis.md) · [Hypothesis 性质测试](tests/test_allocation_properties.py)
 
-[审批履历截图](screenshots/allocation-approval.png) · [逐单快照](screenshots/allocation-snapshot.png) · [移动端截图](screenshots/allocation-mobile.png) · [分配算法](addons/stock_allocation_workbench/models/allocation.py) · [审批与版本控制](addons/stock_allocation_workbench/models/allocation_batch.py) · [Owl 源码](addons/stock_allocation_workbench/static/src)
+[审批履历](screenshots/allocation-approval.png) · [逐单快照](screenshots/allocation-snapshot.png) · [移动端](screenshots/allocation-mobile.png) · [算法实现](addons/stock_allocation_workbench/models/allocation.py)
 
 ## 房产管理
 
-**房源挂牌 → 预约带看 → 提交报价 → 主管接受 → 成交。** 经纪人在房源档案里追踪带看记录、最高有效报价和成交价。主管可以分派房源、确认成交并查看团队记录。
+**房源挂牌 → 预约带看 → 报价送审 → 主管接受 → 成交。** 海棠公寓示例走到 **700,000.00** 成交，并保留买方和来源报价。
 
-![海棠公寓房源状态为已成交，价格栏显示 700,000.00，页面下方保留已接受的报价](screenshots/estate-deal.png)
+![海棠公寓已成交，表单显示成交价及已接受的报价](screenshots/estate-deal.png)
 
-- 经纪人通过记录规则访问自己负责的房源、预约和报价。
-- 服务器校验预约起止时间和报价状态，同一房源只允许一份已接受报价。
-- 原生搜索、筛选、状态栏与智能按钮把业务记录连在一起。
+| Odoo 18 房产教程 | 本项目的改动与实测 |
+| --- | --- |
+| 练习房源、报价关系和接受、拒绝动作 | 加入独立带看记录和岗位范围，区分业主与成交买方。主管审核将来源报价、成交价与房源状态一起更新。 |
+| 要求一套房只接受一笔报价 | 部分唯一索引约束已接受数量，父房产行版本协调子报价变化。两个真实数据库事务复现了旧版遗留草稿；修订后旧事务收到序列化冲突，重试后关闭竞争草稿。 |
+| 用计算字段获取最高报价 | 最高有效报价与预约、报价数量用批量数据库聚合。150 套房、6,000 笔报价和 1,500 笔带看，输出一致，SQL **8 → 3**，后端计算中位数 **53.95 → 15.69 ms**，Python 跟踪的分配峰值 **5.53 → 0.13 MB**。 |
 
-[主管审核报价](screenshots/estate-offer.png) · [房产模型](addons/estate_practice/models) · [权限规则](addons/estate_practice/security/estate_groups.xml) · [业务测试](addons/estate_practice/tests)
+[官方教程](https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101.html) · [首发与修订对照、实验命令](docs/estate-analysis.md) · [主管审核报价界面](screenshots/estate-offer.png)
 
 ## Owl 经纪工作台
 
-**待带看、逾期待看和待确认报价集中在一屏。** 经纪人看个人待办，主管看团队队列。点指标就进入与该指标口径一致的原生记录列表，下方日程可直达预约表单。
+**待带看、进行中、逾期带看和待确认报价。** 经纪人看个人队列，主管看团队。点统计进入同一业务口径的原生列表，点日程直接打开预约。
 
-![Owl 经纪工作台展示团队的三类待办和接下来的带看安排](screenshots/estate-owl.png)
+![经纪工作台显示四个队列、查看范围和接下来的带看](screenshots/estate-owl.png)
 
-- 基于 Owl 组件、QWeb 模板和 Odoo ORM、Action 服务构建。
-- 统计与点击跳转复用同一组查询条件。刷新失败时保留已有数据，并提供键盘可达的重试按钮。
-- 从房源表单可直达工作台，房源列表也提供 Owl 状态组件。
+| Odoo 18 Dashboard 教程 | 本项目的改动与实测 |
+| --- | --- |
+| 组件、统计请求、共享服务和图表 | 对接房产真实记录和岗位权限。服务端定义同一套 UTC 队列边界，统计、预览和钻取沿用相同条件；开始时归入进行中，结束时归入逾期。 |
+| 客户端服务组织数据加载 | 首发版要一次角色请求，再并行发出四个数据请求。新版合并成 **1 次业务数据 RPC**，请求数 **−80%**，串行网络轮次 **2 → 1**。 |
+| 通过组件展示状态 | 失败时保留上次数据并提供重试。用 30,000 笔带看和 12,000 笔报价做同口径测量，SQL **6 → 4**；经纪人 **12.21 → 8.62 ms**，主管 **10.74 → 7.21 ms**，均为服务器中位数。 |
 
-[Owl 组件与模板](addons/estate_desk/static/src) · [HOOT 测试](addons/estate_desk/static/tests/estate_desk.test.js)
+[官方 Dashboard 教程](https://www.odoo.com/documentation/18.0/developer/tutorials/discover_js_framework/02_build_a_dashboard.html) · [指标口径与性能复现](docs/owl-analysis.md) · [Owl 源码](addons/estate_desk/static/src)
 
-## 运行项目
+## 运行与验证
 
-三个模块可以安装在同一个 Odoo 18 库中。经纪工作台依赖房产管理，缺货分配工作台可独立安装。 [启动命令、演示数据与回归测试](docs/run.md)
+[容器启动、演示账号和验证命令](docs/run.md) · [CI 安装、历史库升级、HOOT 与 Chrome](https://github.com/pixelpapillon/odoo-portfolio/actions) · [20 条机制路线及取舍](docs/architecture-review.md)
 
 项目采用 [LGPL-3.0](LICENSE)。[GPL-3.0 原文](LICENSES/GPL-3.0.txt)

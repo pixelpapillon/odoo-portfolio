@@ -1,50 +1,141 @@
-"""只用输入数据计算分配，便于将两套方案放在相同的库存快照上比较。"""
+"""在同一份库存快照上比较三种分货策略。"""
 
-STRATEGIES = ("fifo", "due")  # 使用固定技术值保留历史可复算语义。
-ALGORITHM_VERSION = "1"  # 以后修改优先级或缺货规则时产生新版本。
+STRATEGIES = ("fifo", "due", "complete")
+ALGORITHM_VERSION = "2"
+
+
+class _RemainingDemands:
+    """维护尚未扫描的订单，支持快速求需求最小的若干单的合计。"""
+
+    def __init__(self, demands):
+        # 叶节点使用 (数量, ID) 排序，一张订单一个位置。重复数量也可以逐单移除。
+        ordered = sorted(demands, key=lambda row: (row["quantity"], row["id"]))
+        self.size = 1 << (max(1, len(ordered)) - 1).bit_length()
+        self.positions = {}
+        self.counts = [0] * (2 * self.size)
+        self.sums = [0] * (2 * self.size)
+        for index, row in enumerate(ordered, self.size):
+            self.positions[row["id"]] = index
+            self.counts[index] = 1
+            self.sums[index] = row["quantity"]
+        for index in range(self.size - 1, 0, -1):
+            self._pull(index)
+
+    def _pull(self, index):
+        left = index * 2
+        self.counts[index] = self.counts[left] + self.counts[left + 1]
+        self.sums[index] = self.sums[left] + self.sums[left + 1]
+
+    def remove(self, demand_id):
+        index = self.positions[demand_id]
+        self.counts[index] = self.sums[index] = 0
+        while index > 1:
+            index //= 2
+            self._pull(index)
+
+    def minimum_sum(self, count):
+        # 左子树对应较小的数量。如果整棵左子树仍不够，取它的总量再向右查。
+        if count > self.counts[1]:
+            return float("inf")
+        if not count:
+            return 0
+        total = 0
+        index = 1
+        while index < self.size:
+            left = index * 2
+            if count > self.counts[left]:
+                total += self.sums[left]
+                count -= self.counts[left]
+                index = left + 1
+            else:
+                index = left
+        return total + self.sums[index]
+
+
+def _complete_first(due_queue, available_qty):
+    # 可齐套上界由需求量升序后的最可负担前缀决定。任何同样长的子集都更贵或相等。
+    needed = 0
+    prefix_cost = 0
+    next_prefix_cost = None
+    for quantity in sorted(row["quantity"] for row in due_queue):
+        if prefix_cost + quantity > available_qty:
+            next_prefix_cost = prefix_cost + quantity
+            break
+        prefix_cost += quantity
+        needed += 1
+
+    # 此轮在最大齐套数不变的前提下，让更早交期的订单尽可能先挤进齐套集合。
+    complete_count = needed
+    selected = []
+    unselected = []
+    budget = available_qty
+    remaining = _RemainingDemands(due_queue)
+    for row in due_queue:
+        remaining.remove(row["id"])
+        quantity = row["quantity"]
+        # 纳入该订单以后，后缀是否还能用最少的库存补齐剩下的目标单数。
+        if needed and quantity + remaining.minimum_sum(needed - 1) <= budget:
+            selected.append(row)
+            budget -= quantity
+            needed -= 1
+        else:
+            unselected.append(row)
+
+    # 齐套集合先分配。余量按承诺交期发给仍欠货的订单。
+    return selected + unselected, complete_count, prefix_cost, next_prefix_cost
+
+
+def _allocate(queue, available_qty):
+    remaining = available_qty
+    result = {}
+    for rank, demand in enumerate(queue, start=1):
+        allocated = min(remaining, demand["quantity"])
+        remaining -= allocated
+        result[demand["id"]] = (allocated, rank, remaining)
+    return result
 
 
 def compare_allocation(demands, available_qty):
-    """返回逐单结果和两个策略的汇总，保持传入的数据不变。"""
-    queues = {
-        "fifo": sorted(demands, key=lambda row: (row["ordered_at"], row["id"])),
-        "due": sorted(
-            demands,
-            key=lambda row: (row["promised_date"], -row["priority"], row["ordered_at"], row["id"]),
-        ),
+    """返回逐单结果和共同库存的齐套上界。输入须为数据库校验后的非负库存和正需求。"""
+    fifo_queue = sorted(demands, key=lambda row: (row["ordered_at"], row["id"]))
+    due_queue = sorted(
+        demands,
+        key=lambda row: (row["promised_date"], -row["priority"], row["ordered_at"], row["id"]),
+    )
+    complete_queue, bound, prefix_cost, next_prefix_cost = _complete_first(due_queue, available_qty)
+    allocations = {
+        strategy: _allocate(queue, available_qty)
+        for strategy, queue in zip(STRATEGIES, (fifo_queue, due_queue, complete_queue))
     }
-    allocations = {}
-    for strategy, queue in queues.items():
-        remaining = available_qty  # 两次模拟独立使用完全相同的初始库存。
-        result = {}
-        for rank, demand in enumerate(queue, start=1):
-            allocated = min(remaining, demand["quantity"])  # 允许单笔需求部分满足。
-            remaining -= allocated
-            result[demand["id"]] = (allocated, rank, remaining)
-        allocations[strategy] = result
 
+    # 用同一条需求记录拼出各策略的分配量、顺位、剩余库存和与 FIFO 的差。
     rows = []
-    # 以 FIFO 为展示基线；右侧逐行显示同一需求在交期策略中的顺序与数量。
-    for demand in queues["fifo"]:
-        fifo, fifo_rank, fifo_remaining = allocations["fifo"][demand["id"]]
-        due, due_rank, due_remaining = allocations["due"][demand["id"]]
+    for demand in fifo_queue:
+        row = dict(demand)
         quantity = demand["quantity"]
-        rows.append({
-            **demand,
-            "fifo": fifo, "due": due, "delta": due - fifo,
-            "shortage": quantity - fifo,
-            "fifo_shortage": quantity - fifo, "due_shortage": quantity - due,
-            "fifo_rank": fifo_rank, "due_rank": due_rank,
-            "fifo_remaining": fifo_remaining, "due_remaining": due_remaining,
-        })
+        for strategy in STRATEGIES:
+            allocated, rank, remaining = allocations[strategy][row["id"]]
+            row[strategy] = allocated
+            row[f"{strategy}_rank"] = rank
+            row[f"{strategy}_remaining"] = remaining
+            row[f"{strategy}_shortage"] = quantity - allocated
+        row["delta"] = row["due"] - row["fifo"]  # 第一版的消费者仍可读取此字段。
+        row["shortage"] = row["fifo_shortage"]
+        rows.append(row)
 
     demand_total = sum(row["quantity"] for row in rows)
-    allocated_total = min(available_qty, demand_total)  # 两套策略的总体需求和供给上限一致。
+    allocated_total = min(available_qty, demand_total)
     totals = {
         "demand": demand_total,
         "allocated": allocated_total,
         "shortage": demand_total - allocated_total,
-        "fifo_complete": sum(row["fifo"] == row["quantity"] for row in rows),
-        "due_complete": sum(row["due"] == row["quantity"] for row in rows),
+        "complete_upper_bound": bound,
+        "bound_minimum_units": prefix_cost,
+        "next_completion_minimum_units": next_prefix_cost,
+        "complete_units": sum(row["quantity"] for row in rows if row["complete"] == row["quantity"]),
     }
+    totals.update({
+        f"{strategy}_complete": sum(row[strategy] == row["quantity"] for row in rows)
+        for strategy in STRATEGIES
+    })
     return totals, rows

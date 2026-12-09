@@ -1,4 +1,7 @@
 from datetime import timedelta
+from itertools import product
+
+from odoo.addons.stock_allocation_workbench.models.allocation import compare_allocation
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
@@ -88,7 +91,7 @@ class TestAllocationWorkbench(TransactionCase):
         self.assertEqual(rows["SO-C"]["due_remaining"], 60)
 
         # 两套策略各自总量不超过 100，任何订单也拿不到负数或超出自己需求的件数。
-        for strategy in ("fifo", "due"):
+        for strategy in ("fifo", "due", "complete"):
             self.assertLessEqual(sum(row[strategy] for row in rows.values()), batch.available_qty)
             self.assertTrue(all(0 <= row[strategy] <= row["quantity"] for row in rows.values()))
 
@@ -157,6 +160,28 @@ class TestAllocationWorkbench(TransactionCase):
         with self.assertRaises(UserError):
             peer_batch.with_user(self.manager).action_approve_plan(plan_id)
 
+    def test_native_default_batch_context_obeys_ownership_and_revision(self):
+        # Odoo 的单独需求表单可由上下文预填批次。仍需校验范围并更新父输入版本。
+        planner_model = self.batches.with_context(default_state="approved", default_revision=99)
+        batch = planner_model.create({
+            "name": "原生表单预填", "sku": "FILTER-FORM", "warehouse": "模拟仓",
+            "available_qty": 10,
+        })
+        self.assertEqual((batch.state, batch.revision), ("open", 1))
+        peer_batch = self._create_batch(owner=self.peer)
+        values = {
+            "reference": "SO-CONTEXT", "partner_id": self.customer.id,
+            "quantity": 2, "ordered_at": self.now, "promised_date": self.today,
+        }
+        demand_model = batch.env["allocation.demand"]
+        own = demand_model.with_context(default_batch_id=batch.id).create(values)
+        self.assertEqual(own.batch_id, batch)
+        self.assertGreater(batch.revision, 1)
+        with self.assertRaises(AccessError):
+            demand_model.with_context(default_batch_id=peer_batch.id).create(values)
+        with self.assertRaises(ValueError):
+            batch.browse().get_workbench()
+
     def test_stale_preview_and_stale_submission_after_source_changes(self):
         batch = self._standard_batch()
         revision = batch.get_workbench()["batch"]["revision"]
@@ -224,3 +249,81 @@ class TestAllocationWorkbench(TransactionCase):
         with self.assertRaises(AccessError):
             manager_plan.line_ids[0].write({"allocated_qty": 99})
         self.assertEqual(manager_batch.get_workbench()["batch"]["state"], "approved")
+
+    def test_complete_first_changes_which_orders_receive_stock(self):
+        batch = self._create_batch(80)
+        for rank, quantity in enumerate((55, 40, 40, 25)):
+            self._create_demand(batch, f"SO-T-{rank + 1}", quantity, 7 - rank, rank)
+        payload = batch.get_workbench()
+        rows = payload["rows"]
+        totals = payload["totals"]
+        self.assertEqual([row["complete"] for row in rows], [55, 0, 0, 25])
+        self.assertEqual([row["due"] for row in rows], [55, 25, 0, 0])
+        self.assertEqual((totals["fifo_complete"], totals["due_complete"], totals["complete_complete"]), (1, 1, 2))
+        self.assertEqual(totals["bound_minimum_units"], 65)
+        self.assertEqual(totals["next_completion_minimum_units"], 105)
+
+        # 相同请求应保留首次方案 ID，算法升级前打开的页面应先刷新。
+        revision = payload["batch"]["revision"]
+        plan_id = batch.action_submit_plan("complete", revision, "齐套时仍保留最早交期。", "2")
+        self.assertEqual(batch.action_submit_plan("complete", revision, "齐套时仍保留最早交期。", "2"), plan_id)
+        with self.assertRaises(UserError):
+            batch.action_submit_plan("complete", revision, "使用旧算法预览", "1")
+        manager_batch = batch.with_user(self.manager)
+        self.assertEqual(manager_batch.action_approve_plan(plan_id), plan_id)
+        approved = manager_batch.approved_plan_id
+        self.assertEqual(approved.algorithm_version, "2")
+        self.assertEqual(approved.line_ids.mapped("rank"), [1, 2, 3, 4])
+        with self.assertRaises(UserError):
+            approved.sudo().write({"reason": "改写历史"})
+
+    def test_legacy_snapshot_keeps_exact_original_rows_and_two_strategies(self):
+        batch = self._standard_batch()
+        current = batch.get_workbench()
+        legacy_totals = {
+            key: current["totals"][key]
+            for key in ("demand", "allocated", "shortage", "fifo_complete", "due_complete")
+        }
+        legacy_rows = [
+            {key: value for key, value in row.items() if not key.startswith("complete")}
+            for row in current["rows"]
+        ]
+        # 用两策略时代存过的精确字段集合检验兼容，审批不能用新算法重写历史。
+        legacy = self.env["allocation.plan"].sudo().create({
+            "batch_id": batch.id, "strategy": "due", "revision": current["batch"]["revision"],
+            "reason": "一期已提交的真实旧结构", "algorithm_version": "1",
+            "submitted_by": self.planner.id, "totals_snapshot": legacy_totals,
+            "rows_snapshot": legacy_rows,
+        })
+        reviewer = batch.with_user(self.manager)
+        reviewer.action_approve_plan(legacy.id)
+        history = reviewer.get_workbench()
+        self.assertEqual(history["algorithm_version"], "1")
+        self.assertEqual(history["strategy_codes"], ["fifo", "due"])
+        self.assertEqual(history["rows"], legacy_rows)
+        self.assertEqual(history["totals"], legacy_totals)
+
+    def test_complete_cardinality_and_secondary_order_match_exhaustive_oracle(self):
+        # 逐一枚举 1–5 单、每单 1–3 件，以及所有可能的库存上限。
+        # Oracle 不借用代码的最小前缀或数据结构，只为可行子集比较两个目标。
+        for length in range(1, 6):
+            patterns = list(product((0, 1), repeat=length))
+            for quantities in product((1, 2, 3), repeat=length):
+                demands = [
+                    {"id": index + 1, "quantity": qty, "ordered_at": index,
+                     "promised_date": length - index, "priority": index % 2}
+                    for index, qty in enumerate(quantities)
+                ]
+                due_quantities = tuple(reversed(quantities))
+                choices = [
+                    (sum(qty * selected for qty, selected in zip(due_quantities, bits)), (sum(bits), bits))
+                    for bits in patterns
+                ]
+                for capacity in range(sum(quantities) + 2):
+                    best = max(score for spent, score in choices if spent <= capacity)
+                    totals, rows = compare_allocation(demands, capacity)
+                    chosen = tuple(int(row["complete"] == row["quantity"]) for row in reversed(rows))
+                    self.assertEqual((sum(chosen), chosen), best)
+                    self.assertEqual(totals["complete_upper_bound"], best[0])
+                    self.assertEqual(sum(row["complete"] for row in rows), min(capacity, sum(quantities)))
+                    self.assertTrue(all(0 <= row["complete"] <= row["quantity"] for row in rows))

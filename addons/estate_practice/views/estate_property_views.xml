@@ -66,6 +66,7 @@
                             <field name="expected_price"/> <!-- 显示房产的价格预期。 -->
                             <field name="highest_offer"/> <!-- 读取服务端计算的最高有效报价。 -->
                             <field name="selling_price" invisible="state not in ('offer_accepted', 'sold')"/> <!-- 显示已接受报价带来的成交金额。 -->
+                            <field name="buyer_id" invisible="not accepted_offer_id"/> <!-- 成交买方与原业主分开显示。 -->
                             <field name="accepted_offer_id" invisible="not accepted_offer_id"/> <!-- 保留原报价以便从房产追溯。 -->
                         </group>
                     </group>

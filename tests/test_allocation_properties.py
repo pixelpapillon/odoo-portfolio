@@ -1,0 +1,75 @@
+"""Independent property tests over the pure allocation algorithm."""
+
+from datetime import date, datetime, timedelta
+from itertools import product
+from pathlib import Path
+import runpy
+
+from hypothesis import given, settings, strategies as st
+
+SOURCE = Path(__file__).resolve().parents[1] / "addons/stock_allocation_workbench/models/allocation.py"
+engine = runpy.run_path(SOURCE)
+compare_allocation = engine["compare_allocation"]
+STRATEGIES = engine["STRATEGIES"]
+
+
+@st.composite
+def allocation_inputs(draw):
+    orders = draw(st.lists(st.tuples(
+        st.integers(1, 60),
+        st.integers(0, 14),
+        st.integers(0, 14),
+        st.integers(0, 3),
+    ), min_size=0, max_size=9))
+    demands = [
+        {
+            "id": index, "quantity": units, "ordered_at": datetime(2026, 1, 1) + timedelta(days=ordered),
+            "promised_date": date(2026, 2, 1) + timedelta(days=due), "priority": priority,
+        }
+        for index, (units, ordered, due, priority) in enumerate(orders, start=1)
+    ]
+    capacity = draw(st.integers(0, sum(row["quantity"] for row in demands) + 15))
+    return demands, capacity
+
+
+def priority_order(demands):
+    return sorted(demands, key=lambda row: (row["promised_date"], -row["priority"], row["ordered_at"], row["id"]))
+
+
+def brute_force_full_orders(demands, capacity):
+    ordered = priority_order(demands)
+    feasible = (
+        mask for mask in product((0, 1), repeat=len(ordered))
+        if sum(row["quantity"] for row, picked in zip(ordered, mask, strict=True) if picked) <= capacity
+    )
+    return max(feasible, key=lambda mask: (sum(mask), mask))
+
+
+@settings(max_examples=240, deadline=None, derandomize=True)
+@given(allocation_inputs())
+def test_exact_priority_and_conservation(case):
+    demands, capacity = case
+    totals, alloc = compare_allocation(demands, capacity)
+    optimum = brute_force_full_orders(demands, capacity)
+    actual = tuple(int(row["complete"] == row["quantity"]) for row in priority_order(alloc))
+    assert actual == optimum
+    assert sum(actual) == totals["complete_upper_bound"]
+    for strategy in STRATEGIES:
+        assert sum(row[strategy] for row in alloc) == min(capacity, totals["demand"])
+        assert sorted(row[f"{strategy}_rank"] for row in alloc) == list(range(1, len(demands) + 1))
+        for row in alloc:
+            assert 0 <= row[strategy] <= row["quantity"]
+            assert row[f"{strategy}_shortage"] + row[strategy] == row["quantity"]
+
+
+@settings(max_examples=160, deadline=None, derandomize=True)
+@given(allocation_inputs())
+def test_input_order_invariance_and_capacity_monotonicity(case):
+    demands, capacity = case
+    snapshot = [row.copy() for row in demands]
+    totals, rows = compare_allocation(demands, capacity)
+    assert compare_allocation(list(reversed(demands)), capacity) == (totals, rows)
+    assert demands == snapshot
+    more_stock, _ = compare_allocation(demands, capacity + 1)
+    assert totals["complete_upper_bound"] <= more_stock["complete_upper_bound"] <= totals["complete_upper_bound"] + 1
+    assert 0 <= more_stock["allocated"] - totals["allocated"] <= 1

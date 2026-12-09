@@ -45,7 +45,7 @@ ODOO_ADDONS_DIR="$baseline_dir/addons" docker compose run --rm -T --no-deps \
 docker compose run --rm -T --no-deps odoo --no-http --stop-after-init \
     -d odoo_portfolio -u "$modules" 2>&1 | tee "$evidence_dir/upgrade.log"
 export ODOO_PORTFOLIO_VERIFY_PHASE=current
-docker compose run --rm -T --no-deps -e ODOO_PORTFOLIO_VERIFY_PHASE \
+docker compose run --rm -T --no-deps -e ODOO_PORTFOLIO_VERIFY_PHASE -e ODOO_PORTFOLIO_DEMO_PASSWORD \
     odoo odoo shell --no-http -d odoo_portfolio < scripts/verify_upgrade.py \
     2>&1 | tee "$evidence_dir/upgrade-check.log"
 grep -Fq 'Upgrade verified the historical FIFO approval' "$evidence_dir/upgrade-check.log"

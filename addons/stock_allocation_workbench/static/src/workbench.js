@@ -13,6 +13,10 @@ const numberFormat = new Intl.NumberFormat();
 const STRATEGIES = {
     fifo: { label: _t("先下单先分"), rule: _t("按下单时间从早到晚，同一时刻按记录编号排序。") },
     due: { label: _t("交期优先"), rule: _t("按承诺交期从早到晚，同日先看业务优先级，再看下单时间和记录编号。") },
+    complete: {
+        label: _t("齐套最大化"),
+        rule: _t("先保住最多可齐套单数；只在不降低齐套上限时优先纳入早交期单。最后按交期分配余量。"),
+    },
 };
 
 const PLAN_STATES = {
@@ -35,7 +39,7 @@ function failureMessage(error, fallback) {
 
 class AllocationComparison extends Component {
     static template = "stock_allocation_workbench.AllocationComparison";
-    static props = { rows: Array, strategy: String, changedOnly: Boolean, onOpenOrder: Function };
+    static props = { rows: Array, strategyCodes: Array, strategy: String, changedOnly: Boolean, onOpenOrder: Function };
 
     setup() {
         this.state = useState({ expandedRow: null });
@@ -45,14 +49,23 @@ class AllocationComparison extends Component {
 
     get visibleRows() {
         // 保留服务端原始行。这里只决定显示范围和阅读顺序。
-        const rank = this.props.strategy === "fifo" ? "fifo_rank" : "due_rank";
+        const rank = this.props.strategy + "_rank";
         return this.props.rows
-            .filter((row) => !this.props.changedOnly || row.delta !== 0)
+            .filter((row) => !this.props.changedOnly || this.rowDelta(row) !== 0)
             .sort((left, right) => left[rank] - right[rank]);
     }
 
     toggleRow(id) {
         this.state.expandedRow = this.state.expandedRow === id ? null : id;
+    }
+
+    get comparisonStrategy() {
+        // 当用户选了基线，仍提供相对于基线的交期变化。
+        return this.props.strategy === "fifo" ? "due" : this.props.strategy;
+    }
+
+    rowDelta(row) {
+        return row[this.comparisonStrategy] - row.fifo;
     }
 
     formatDelta(delta) {
@@ -91,8 +104,17 @@ export class AllocationWorkbench extends Component {
         return this.state.loadingBatches || this.state.loadingPreview || this.state.writing;
     }
 
+    get strategyCodes() {
+        return this.state.snapshot?.strategy_codes ?? ["fifo", "due"];
+    }
+
+    get comparisonStrategy() {
+        return this.state.strategy === "fifo" ? "due" : this.state.strategy;
+    }
+
     get changedCount() {
-        return this.state.snapshot?.rows.filter((row) => row.delta !== 0).length ?? 0;
+        const strategy = this.comparisonStrategy;
+        return this.state.snapshot?.rows.filter((row) => row[strategy] !== row.fifo).length ?? 0;
     }
 
     get capacityShare() {
@@ -105,7 +127,7 @@ export class AllocationWorkbench extends Component {
             return null;
         }
         return this.state.snapshot.rows.reduce((loss, row) => {
-            return row.delta < (loss?.delta ?? 0) ? row : loss;
+            return row[this.state.strategy] - row.fifo < (loss ? loss[this.state.strategy] - loss.fifo : 0) ? row : loss;
         }, null);
     }
 
@@ -163,12 +185,16 @@ export class AllocationWorkbench extends Component {
         this.state.previewError = "";
         this.state.writeError = "";
         try {
-            // 两种分配方案和输入版本由服务端在同一轮计算。
+            // 三种分配方案和输入版本由服务端在同一轮计算。
             const snapshot = await this.orm.call(BATCH_MODEL, "get_workbench", [[this.state.batchId]]);
             const approved = snapshot.plans.find((plan) => plan.state === "approved");
             if (snapshot.batch.state === "approved" && approved && STRATEGIES[approved.strategy]) {
                 // 已批准的批次默认高亮实际获批策略，包括获批为先下单先分的情况。
                 this.state.strategy = approved.strategy;
+            }
+            if (!(snapshot.strategy_codes ?? ["fifo", "due"]).includes(this.state.strategy)) {
+                // 升级前已审批记录只有两个历史策略。
+                this.state.strategy = "due";
             }
             this.state.snapshot = snapshot;
             this.state.requiresRefresh = false;
@@ -186,8 +212,10 @@ export class AllocationWorkbench extends Component {
         if (this.busy || this.state.requiresRefresh || snapshot?.batch.state !== "open" || !snapshot.rows.length || !reason) {
             return;
         }
-        // 只发策略、依据版本和理由。后台根据当前输入重新计算并保存快照。
-        await this.applyPlanChange("action_submit_plan", [strategy, snapshot.batch.revision, reason], _t("方案已提交审批。"));
+        // 后台重算并保存快照。输入和算法都按预览版本校验。
+        await this.applyPlanChange(
+            "action_submit_plan", [strategy, snapshot.batch.revision, reason, snapshot.algorithm_version], _t("方案已提交审批。")
+        );
     }
 
     canApprove(plan) {

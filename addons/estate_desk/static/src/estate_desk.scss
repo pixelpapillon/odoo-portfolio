@@ -8,6 +8,7 @@
     --estate-teal: #236960; // 用于未来带看的时间线和焦点。
     --estate-rust: #9a4530; // 显著标记过期预约。
     --estate-blue: #355b80; // 给待确认报价独立的识别色。
+    --estate-plum: #6e5080; // 进行中预约与未开始及逾期都有区分。
 
     background: var(--estate-canvas); // 根区域可在有滚动时延续背景。
     color: var(--estate-ink); // 工作台正文用统一墨色。
@@ -52,9 +53,9 @@
     }
 
     .o_estate_desk_queues {
-        display: grid; // 让三张待办卡彼此等宽。
-        grid-template-columns: repeat(3, minmax(0, 1fr)); // 长标签可换行，格子保持平衡。
-        gap: .875rem; // 清楚区分三种业务条件。
+        display: grid; // 让四张业务卡片彼此等宽。
+        grid-template-columns: repeat(4, minmax(0, 1fr)); // 长标签可换行，格子保持平衡。
+        gap: .875rem; // 分开各个不重叠的队列。
         margin-bottom: 1.625rem; // 将概览与下方日程分为两块。
     }
 
@@ -75,6 +76,7 @@
         overflow-wrap: anywhere; // 放大比例下也允许长文本换行。
 
         &.is-overdue { --queue-accent: var(--estate-rust); } // 逾期强调色。
+        &.is-ongoing { --queue-accent: var(--estate-plum); } // 进行中强调色。
         &.is-offer { --queue-accent: var(--estate-blue); } // 报价强调色。
         &:hover { background: #f8fbfc; } // 浅底色提示整张卡可点击。
     }
@@ -197,7 +199,13 @@
         outline-offset: 2px; // 让焦点线与按钮边框之间留出空隙。
     }
 
-    @media (max-width: 650px) {
+    @media (max-width: 860px) {
+        .o_estate_desk_queues {
+            grid-template-columns: repeat(2, minmax(0, 1fr)); // 平板按两列显示队列。
+        }
+    }
+
+    @media (max-width: 480px) {
         .o_estate_desk_queues {
             grid-template-columns: 1fr; // 手机竖屏按一列读完整的队列条件。
         }

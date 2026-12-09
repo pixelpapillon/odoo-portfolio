@@ -1,53 +1,86 @@
-// HOOT 使用浏览器中的 Odoo 模块加载器执行前端断言。
-import { expect, test } from "@odoo/hoot";
-// 测试调用工作台自己构建查询与跳转的函数。
-import { makeEstateQueueAction, makeEstateQueues } from "@estate_desk/estate_desk";
+import { click, expect, test } from "@odoo/hoot";
+import { animationFrame, Deferred } from "@odoo/hoot-mock";
+import { mockService, mountWithCleanup } from "@web/../tests/web_test_helpers";
+import { EstateDesk, makeEstateQueueAction } from "@estate_desk/estate_desk";
 
-test("带看队列在同一 UTC 秒分界，三个队列都限定当前账号", () => {
-    // 固定输入确保测试不受浏览器时间、时区或数据库 ID 影响。
-    const userId = 13;
-    const cutoff = "2026-12-03 13:00:00";
-    const [upcoming, overdue, offers] = makeEstateQueues(userId, cutoff);
+function makeSnapshot({ teamScope = false, count = 3 } = {}) {
+    // 固定服务器返回的时间和筛选，前端测试无需重新实现后端业务。
+    const queues = [{
+        key: "upcoming",
+        model: "estate.property.visit",
+        domain: [["state", "=", "scheduled"], ["start_at", ">", "2030-01-02 09:00:00"]],
+        count,
+    }];
+    return {
+        captured_at: "2030-01-02 09:00:00",
+        team_scope: teamScope,
+        queues,
+        visits: [],
+    };
+}
 
-    // 截止时刻只进入待带看。此前开始且仍未完成的预约进入逾期。
-    expect(upcoming.domain).toEqual([
-        ["agent_id", "=", userId],
-        ["state", "=", "scheduled"],
-        ["start_at", ">=", cutoff],
-    ]);
-    expect(overdue.domain).toEqual([
-        ["agent_id", "=", userId],
-        ["state", "=", "scheduled"],
-        ["start_at", "<", cutoff],
-    ]);
-    // 只有当前账号已提交的报价进入确认队列。
-    expect(offers.domain).toEqual([
-        ["agent_id", "=", userId],
-        ["state", "=", "submitted"],
-    ]);
+test("清单动作直接复用服务器提供的域", () => {
+    const queue = { ...makeSnapshot().queues[0], label: "待带看" };
+    const action = makeEstateQueueAction(queue);
+    expect(action.res_model).toBe(queue.model);
+    expect(action.domain).toBe(queue.domain);
+    expect(action.views).toEqual([[false, "list"], [false, "form"]]);
 });
 
-test("主管队列交给服务器按团队访问规则过滤", () => {
-    // 主管使用相同的状态和时间定义，ORM 查询域不限制为主管自己负责的记录。
-    const cutoff = "2026-12-03 13:00:00";
-    const [upcoming, overdue, offers] = makeEstateQueues(13, cutoff, true);
-    expect(upcoming.domain).toEqual([["state", "=", "scheduled"], ["start_at", ">=", cutoff]]);
-    expect(overdue.domain).toEqual([["state", "=", "scheduled"], ["start_at", "<", cutoff]]);
-    expect(offers.domain).toEqual([["state", "=", "submitted"]]);
+test("单一快照显示个人范围，队列点击沿用后端域", async () => {
+    const snapshot = makeSnapshot();
+    mockService("orm", {
+        async call(model, method, args) {
+            expect.step([model, method, args]);
+            return snapshot;
+        },
+    });
+    mockService("action", {
+        async doAction(action) {
+            expect(action.domain).toEqual(snapshot.queues[0].domain);
+            expect(String(action.name)).toBe("待带看");
+            expect.step("open");
+        },
+    });
+    await mountWithCleanup(EstateDesk);
+    await animationFrame();
+    expect(".o_estate_desk_subtitle").toHaveText("我负责的带看和报价");
+    expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("3");
+    await click("[data-queue=upcoming]");
+    expect.verifySteps([["estate.property", "get_estate_desk_snapshot", []], "open"]);
 });
 
-test("点击队列使用计数快照里的 domain，后续时间不会挪动边界", () => {
-    // 模拟两个刷新轮次，旧卡片的筛选必须仍然针对各自批次。
-    const first = makeEstateQueues(22, "2026-12-03 13:00:00");
-    const second = makeEstateQueues(22, "2026-12-03 13:05:00");
-    for (const [index, queue] of first.entries()) {
-        const action = makeEstateQueueAction(queue);
-        // 校验原生列表的模型、条件和视图定义。
-        expect(action.res_model).toBe(queue.model);
-        expect(action.domain).toBe(queue.domain);
-        expect(action.views).toEqual([[false, "list"], [false, "form"]]);
-        if (index < 2) {
-            expect(action.domain).not.toEqual(second[index].domain);
-        }
-    }
+test("刷新合并重复请求，失败保留快照，重试显示新团队数据", async () => {
+    const pending = new Deferred();
+    let count = 0;
+    mockService("orm", {
+        async call(model, method, args) {
+            expect.step([model, method, args]);
+            count++;
+            if (count === 2) {
+                return pending;
+            }
+            return makeSnapshot({ teamScope: count === 3, count: count === 3 ? 5 : 3 });
+        },
+    });
+    const desk = await mountWithCleanup(EstateDesk);
+    await animationFrame();
+    expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("3");
+    const refresh = desk.refresh();
+    await desk.refresh();
+    await animationFrame();
+    expect(".o_estate_desk_refresh:disabled").toHaveCount(1);
+    expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("3");
+    pending.reject(new Error("connection lost"));
+    await refresh;
+    await animationFrame();
+    expect(".o_estate_desk_error").toHaveText(/当前显示上次更新的数据/);
+    expect(".o_estate_desk_error button").toBeFocused();
+    expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("3");
+    await click(".o_estate_desk_error button");
+    await animationFrame();
+    expect(".o_estate_desk_error").toHaveCount(0);
+    expect(".o_estate_desk_subtitle").toHaveText("团队的带看和报价");
+    expect("[data-queue=upcoming] .o_estate_desk_queue_count").toHaveText("5");
+    expect.verifySteps(Array.from({ length: 3 }, () => ["estate.property", "get_estate_desk_snapshot", []]));
 });

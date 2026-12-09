@@ -61,6 +61,7 @@ def seed_allocation_demo(env, password):
         ("a", "青屿生活 · 杭州"),
         ("b", "北岸商贸 · 苏州"),
         ("c", "澄湖超市 · 上海"),
+        ("d", "云谷商超 · 宁波"),
         ("peer", "远山商贸 · 广州"),
     ):
         customers[key] = _demo_record(env, f"partner_{key}", "res.partner", {
@@ -71,6 +72,7 @@ def seed_allocation_demo(env, password):
     # 华东计划员看到主样例。同公司的华南计划员有独立批次用于验证记录规则。
     batch_specs = (
         ("ready", "planner", "华东仓 · 滤芯缺货分配", "FILTER-X1", "华东仓", 100),
+        ("tradeoff", "planner", "华东仓 · 齐套策略对比", "FILTER-X3", "华东仓", 80),
         ("peer", "peer", "华南仓 · 备货复核", "FILTER-X2", "华南仓", 12),
     )
     batches = {}
@@ -92,6 +94,11 @@ def seed_allocation_demo(env, password):
         ("a", "ready", "SO-A", 60, 7, 3),
         ("b", "ready", "SO-B", 60, 5, 1),
         ("c", "ready", "SO-C", 40, 3, 0),
+        # 最早的大单可以和 D 一同齐套，两套已有顺序都先把剩余 25 件给 B。
+        ("tradeoff_a", "tradeoff", "SO-T-A", 55, 7, 0),
+        ("tradeoff_b", "tradeoff", "SO-T-B", 40, 6, 1),
+        ("tradeoff_c", "tradeoff", "SO-T-C", 40, 5, 2),
+        ("tradeoff_d", "tradeoff", "SO-T-D", 25, 4, 3),
         ("peer", "peer", "SO-SOUTH", 15, 2, 2),
     )
     demands = {}
@@ -100,7 +107,7 @@ def seed_allocation_demo(env, password):
         demands[key] = _demo_record(batch.env, f"demand_{key}", "allocation.demand", {
             "batch_id": batch.id,
             "reference": reference,
-            "partner_id": customers[key].id,
+            "partner_id": customers[key.removeprefix("tradeoff_")].id,
             "quantity": quantity,
             "ordered_at": now - timedelta(days=ordered_days_ago),
             "promised_date": today + timedelta(days=promised_in_days),

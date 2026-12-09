@@ -22,8 +22,12 @@ jobs:
           python-version: "3.12"
       - name: Install Chromium and test tools
         run: |
-          python -m pip install playwright==1.56.0
+          python -m pip install playwright==1.56.0 pytest==8.4.2 hypothesis==6.142.0
           python -m playwright install --with-deps chromium
+      - name: Verify algorithm properties and counterexamples
+        run: |
+          python -m pytest -q tests
+          python scripts/probe_allocation_objectives.py
       - name: Test clean install, baseline upgrade and browser flows
         run: ./scripts/verify_container.sh --browser
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -1,5 +1,7 @@
+from math import isfinite
+
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class EstatePropertyOffer(models.Model):
@@ -35,6 +37,11 @@ class EstatePropertyOffer(models.Model):
                 ON estate_property_offer (property_id) WHERE state = 'accepted'
         """)
 
+    @api.constrains("price")
+    def _check_finite_price(self):
+        if any(not isfinite(offer.price) for offer in self):
+            raise ValidationError(_("报价金额必须是有限数字。"))
+
     @api.depends("property_id.name", "buyer_id.name")  # 关联房产或报价人改名时重新生成标题。
     def _compute_name(self):
         for offer in self:
@@ -57,7 +64,9 @@ class EstatePropertyOffer(models.Model):
         properties._lock_workflow()  # 锁定同一房产，和该房产的成交等操作串行。
         if any(property_record.state != "listed" for property_record in properties):  # 报价只能加入仍在挂牌的房产。
             raise UserError(_("只有挂牌房产可以新建报价。"))
-        return super().create(prepared)  # 让 ORM 统一执行入库、约束和字段重算。
+        offers = super().create(prepared)
+        properties._touch_offer_revision()
+        return offers
 
     def _lock_and_read_workflow(self, operation="write"):
         # 业务按钮和草稿改动在同一房产锁下核实最新状态。
@@ -76,14 +85,18 @@ class EstatePropertyOffer(models.Model):
             property_record.state != "listed" for property_record in properties
         ):
             raise UserError(_("只有挂牌房产的草稿报价可以修改。"))
-        return super().write(values)  # 保存已通过检查的草稿普通字段。
+        result = super().write(values)
+        properties._touch_offer_revision()
+        return result
 
     @api.ondelete(at_uninstall=False)  # 卸载模块时跳过这项业务删除限制。
     def _unlink_draft_offers(self):
         # 保留已进入审核流程的所有报价，支持事后回看。
-        self._lock_and_read_workflow("unlink")  # 删除前核查当前归属与状态。
+        properties = self._lock_and_read_workflow("unlink")
         if any(offer.state != "draft" for offer in self):  # 已经送审的报价必须留下历史。
             raise UserError(_("只能删除草稿报价。"))
+        # 在同一事务锁定并更新快照版本；之后删除失败时修订会一并回滚。
+        properties._touch_offer_revision()
 
     def action_submit(self):
         properties = self._lock_and_read_workflow()  # 在本次业务事务中核查最新房产状态。
@@ -91,7 +104,9 @@ class EstatePropertyOffer(models.Model):
             property_record.state != "listed" for property_record in properties
         ):
             raise UserError(_("只有挂牌房产的草稿报价可以提交。"))
-        return super().write({"state": "submitted"})  # 校验成功后进入待审核状态。
+        result = super().write({"state": "submitted"})
+        properties._touch_offer_revision()
+        return result
 
     def action_accept(self):
         # 单笔接受便于用户核对成交价，角色限定也在服务器执行。
@@ -100,11 +115,15 @@ class EstatePropertyOffer(models.Model):
         property_record = self._lock_and_read_workflow()  # 使用父记录统一协调并发审核。
         if self.state != "submitted" or property_record.state != "listed" or property_record.accepted_offer_id:  # 要求报价已送审，且房产仍挂牌、未选定成交报价。
             raise UserError(_("只能接受挂牌房产尚未成交的已提交报价。"))
+        if not isfinite(self.price):
+            raise ValidationError(_("历史报价金额无效，请拒绝报价后重新录入。"))
 
         # 原子地接受当前报价、关闭竞争报价，同时把审计依据写回房产。
-        competitors = (property_record.offer_ids - self).filtered(
-            lambda offer: offer.state in ("draft", "submitted")
-        )
+        competitors = self.search([
+            ("property_id", "=", property_record.id),
+            ("id", "!=", self.id),
+            ("state", "in", ("draft", "submitted")),
+        ])
         super().write({"state": "accepted"})  # 将经理选择的报价记录为受理结果。
         super(EstatePropertyOffer, competitors).write({"state": "rejected"})  # 本事务关闭其他尚未处理的报价。
         property_record._set_workflow_state(
@@ -115,7 +134,9 @@ class EstatePropertyOffer(models.Model):
     def action_reject(self):
         # 挂牌中可拒绝单个送审报价；已取消房产也能关闭剩余待审记录。
         self.env["estate.property"]._check_estate_manager()  # 经理角色校验在服务端完成。
-        self._lock_and_read_workflow()  # 在检查送审状态前锁定所属房产。
+        properties = self._lock_and_read_workflow()  # 在检查送审状态前锁定所属房产。
         if any(offer.state != "submitted" for offer in self):
             raise UserError(_("只有已提交报价可以拒绝。"))
-        return super().write({"state": "rejected"})  # 保留报价行并记为经理已拒绝。
+        result = super().write({"state": "rejected"})
+        properties._touch_offer_revision()
+        return result

@@ -159,7 +159,7 @@
 
     .o_allocation_strategies {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
         gap: .75rem;
         margin: 0 1.3rem 1rem;
 
@@ -195,6 +195,17 @@
         b { color: var(--allocation-green); font-size: 1.25rem; }
     }
 
+    .o_allocation_bound {
+        margin: 0 1.3rem 1rem;
+        padding: .75rem .9rem;
+        border-inline-start: .2rem solid var(--allocation-green);
+        background: var(--allocation-green-tint);
+        color: var(--allocation-ink);
+
+        p { margin: 0; }
+        p + p { margin-top: .25rem; }
+    }
+
     .o_allocation_table_scroll {
         overflow-x: auto;
         border-block-start: 1px solid var(--allocation-rule);
@@ -203,7 +214,7 @@
 
     .o_allocation_compare {
         width: 100%;
-        min-width: 49rem;
+        min-width: 56rem;
         border-spacing: 0;
         border-collapse: separate;
 
@@ -273,7 +284,7 @@
 
     .o_allocation_rule_grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
         gap: 1rem;
         margin-top: .55rem;
 
@@ -353,6 +364,7 @@
         .o_allocation_controls label { flex: 1; min-width: 8rem; }
         .o_allocation_review { grid-template-columns: 1fr; }
         .o_allocation_compare .o_allocation_order_col { width: 8rem; }
+        .o_allocation_strategies { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
         .o_allocation_strategies button { align-items: flex-start; flex-direction: column; }
     }
 }

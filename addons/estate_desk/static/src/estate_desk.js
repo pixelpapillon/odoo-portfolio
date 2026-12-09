@@ -3,64 +3,21 @@
 // Owl 负责组件和响应式状态。挂载后发请求，先让初始加载提示出现在页面上。
 import { Component, onMounted, useEffect, useRef, useState } from "@odoo/owl";
 // 日期助手负责服务器的 UTC 字符串与 Odoo 用户语言、时区之间的转换。
-import { deserializeDateTime, formatDateTime, serializeDateTime } from "@web/core/l10n/dates";
+import { deserializeDateTime, formatDateTime } from "@web/core/l10n/dates";
 // 同一批文字可进入 Odoo 翻译流程。
 import { _t } from "@web/core/l10n/translation";
 // Web 客户端从 actions 注册表通过 tag 寻找组件。
 import { registry } from "@web/core/registry";
-// 当前用户来自 Odoo 会话，用于判断访问范围及经纪人本人。
-import { user } from "@web/core/user";
 // ORM 服务传递会话上下文，action 服务打开 Odoo 原生视图。
 import { useService } from "@web/core/utils/hooks";
 
-// 当前模块使用的两个业务模型。模型名与 Python 的 _name 对应。
-const VISIT_MODEL = "estate.property.visit"; // 预约卡片和预览共用该模型。
-const OFFER_MODEL = "estate.property.offer"; // 待确认队列查询报价而非房源。
-const MANAGER_GROUP = "estate_practice.group_estate_manager"; // 业务主管只按服务器记录规则查看团队范围。
-// 工作台仅预览最近的几条带看，卡片计数仍覆盖整个查询范围。
-const AGENDA_LIMIT = 6;
-// Web 客户端默认引入 Luxon，DateTime 可保留时区信息。
-const { DateTime } = luxon;
-
-// 每次刷新构造一套查询条件，随后计数、预览和钻取复用这一快照。
-export function makeEstateQueues(userId, cutoff, teamScope = false) {
-    // 主管沿用服务器授权的团队范围，经纪人额外限制为本人负责的记录。
-    const ownerDomain = teamScope ? [] : [["agent_id", "=", userId]];
-    // 统一定义进入两类带看队列的业务状态。
-    const scheduledVisits = [
-        ...ownerDomain, // 计数、预览和点击之后的清单使用同一份角色条件。
-        ["state", "=", "scheduled"], // 完成、取消和草稿都从待办中移出。
-    ];
-    return [
-        {
-            key: "upcoming", // Owl 遍历列表用稳定键定位这一张卡片。
-            label: _t("待带看"), // 浏览器中同时用作窗口动作的标题。
-            detail: _t("已安排，尚未开始"), // 告诉经纪人这张卡何时计入预约。
-            tone: "upcoming", // 预设样式名只由本模块定义。
-            model: VISIT_MODEL, // 待带看属于带看模型。
-            domain: [...scheduledVisits, ["start_at", ">=", cutoff]], // 等于截止秒时归入将来。
-        },
-        {
-            key: "overdue", // 独立跟踪仍需处理的过期预约。
-            label: _t("逾期带看"), // 列表动作与队列按钮用相同名称。
-            detail: _t("开始时间已过，仍待处理"), // 明确逾期仍要求已预约状态。
-            tone: "overdue", // 使用提醒色区分已经错过开始时间的预约。
-            model: VISIT_MODEL, // 逾期带看仍打开原生预约列表。
-            domain: [...scheduledVisits, ["start_at", "<", cutoff]], // 与待带看公用 UTC 时间边界。
-        },
-        {
-            key: "offer", // 报价的待办依据报价状态。
-            label: _t("待确认报价"), // 给报价待办一个独立的跳转标题。
-            detail: _t("已提交，等待主管确认"), // 说明进入报价待办的业务节点。
-            tone: "offer", // 区分报价与两类带看队列。
-            model: OFFER_MODEL, // 这张卡打开报价的原生视图。
-            domain: [
-                ...ownerDomain, // 报价和预约使用同一业务范围。
-                ["state", "=", "submitted"], // 已接受或拒绝的报价退出待办。
-            ],
-        },
-    ];
-}
+const VISIT_MODEL = "estate.property.visit";
+const QUEUE_LABELS = {
+    upcoming: { label: _t("待带看"), detail: _t("尚未到预约开始时间") },
+    ongoing: { label: _t("带看进行中"), detail: _t("已到开始时间，尚未到结束时间") },
+    overdue: { label: _t("逾期带看"), detail: _t("已到结束时间，仍待处理") },
+    offer: { label: _t("待确认报价"), detail: _t("已提交，等待主管确认") },
+};
 
 // 用对象描述动作，安装到任何数据库后都由模型解析原生视图。
 export function makeEstateQueueAction(queue) {
@@ -108,24 +65,13 @@ export class EstateDesk extends Component {
         this.state.loading = true; // OWL 更新按钮和加载反馈。
         this.state.failed = false; // 一轮重试开始后收起上轮的失败提示。
         try { // 角色查询、计数、预览都成功后才更新快照。
-            // 发出与 user.hasGroup 相同的模型调用，使连接失败后可重新请求组权限。
-            const teamScope = await this.orm.call("res.users", "has_group", [user.userId, MANAGER_GROUP]);
-            const capturedAt = DateTime.now(); // 同一加载轮次固定一个时间点。
-            const queues = makeEstateQueues(user.userId, serializeDateTime(capturedAt), teamScope); // UTC 条件符合 ORM 日期格式。
-            const [upcoming] = queues; // 首个队列的完整条件也定义下方预约预览。
-            const [counts, rows] = await Promise.all([
-                // 三次计数与一次预览并行，完成后再提交为一份界面快照。
-                Promise.all(queues.map((queue) => this.orm.searchCount(queue.model, queue.domain))),
-                this.orm.searchRead(upcoming.model, upcoming.domain, ["name", "property_id", "start_at"], {
-                    order: "start_at asc, id asc", // 时间相同仍按主键稳定排序。
-                    limit: AGENDA_LIMIT, // 完整名单由待带看卡片的原生列表承载。
-                }),
-            ]);
+            // 角色、计数、预览和列表条件均出自同一个服务器事务。
+            const snapshot = await this.orm.call("estate.property", "get_estate_desk_snapshot", []);
             this.state.snapshot = {
-                teamScope, // 同一数据快照也负责解释当前展示的是团队或个人。
-                updatedAt: formatDateTime(capturedAt, { showSeconds: false }), // 页面按当前账号的日期习惯展示。
-                queues: queues.map((queue, index) => ({ ...queue, count: counts[index] })), // 保留每个域和它的计数。
-                visits: rows.map((visit) => {
+                teamScope: snapshot.team_scope,
+                updatedAt: formatDateTime(deserializeDateTime(snapshot.captured_at), { showSeconds: false }),
+                queues: snapshot.queues.map((queue) => ({ ...queue, ...QUEUE_LABELS[queue.key] })),
+                visits: snapshot.visits.map((visit) => {
                     const start = deserializeDateTime(visit.start_at); // 用 Odoo 日期助手读服务器 UTC 时间。
                     return {
                         id: visit.id, // 原生表单定位一条可读记录。

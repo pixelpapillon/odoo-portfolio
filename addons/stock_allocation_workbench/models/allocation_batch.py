@@ -146,6 +146,8 @@ class AllocationBatch(models.Model):
             },
             "totals": totals,
             "rows": rows,
+            "algorithm_version": plan.algorithm_version if plan else ALGORITHM_VERSION,
+            "strategy_codes": list(STRATEGIES if "complete_complete" in totals else STRATEGIES[:2]),
             "plans": [
                 {
                     "id": candidate.id, "strategy": candidate.strategy, "state": candidate.state,
@@ -160,7 +162,7 @@ class AllocationBatch(models.Model):
             ],
         }
 
-    def action_submit_plan(self, strategy, expected_revision, reason):
+    def action_submit_plan(self, strategy, expected_revision, reason, expected_algorithm_version=None):
         self.ensure_one()
         if strategy not in STRATEGIES:
             raise UserError(_("请选择支持的分配策略。"))
@@ -169,9 +171,21 @@ class AllocationBatch(models.Model):
         self._lock_open()
         if type(expected_revision) is not int or expected_revision != self.revision:
             raise UserError(_("输入已经更新，请刷新后重新比较并提交。"))
+        if expected_algorithm_version is not None and expected_algorithm_version != ALGORITHM_VERSION:
+            raise UserError(_("分配算法已更新，请刷新后按新版结果重新提交。"))
         if not self.demand_ids:
             raise UserError(_("至少录入一条订单需求后才能提交方案。"))
 
+        reason = reason.strip()
+        # 同人原样重发可安全取得首次方案。改变理由或策略仍保留独立审批记录。
+        previous = self.env["allocation.plan"].search([
+            ("batch_id", "=", self.id), ("state", "=", "submitted"),
+            ("revision", "=", self.revision), ("strategy", "=", strategy),
+            ("algorithm_version", "=", ALGORITHM_VERSION),
+            ("submitted_by", "=", self.env.uid), ("reason", "=", reason),
+        ], limit=1)
+        if previous:
+            return previous.id
         totals, rows = self._comparison()
         # 提交也更改父行，审批事务才能重试并看见新加入的竞争方案。
         super().write({"submission_sequence": self.submission_sequence + 1})
@@ -180,7 +194,7 @@ class AllocationBatch(models.Model):
             "batch_id": self.id,
             "strategy": strategy,
             "revision": self.revision,
-            "reason": reason.strip(),
+            "reason": reason,
             "algorithm_version": ALGORITHM_VERSION,
             "submitted_by": checked_user,
             "totals_snapshot": totals,
@@ -222,10 +236,8 @@ class AllocationBatch(models.Model):
         approver = self.env.uid
         approved_at = fields.Datetime.now()
         # 批次权限和经理身份已通过检查，只在内部修改只读的审核履历。
-        plan.sudo().write({"state": "approved", "approved_by": approver, "approved_at": approved_at})
-        (self.plan_ids - plan).filtered(lambda candidate: candidate.state == "submitted").sudo().write({
-            "state": "superseded",
-        })
+        plan._record_approval(approver, approved_at)
+        (self.plan_ids - plan).filtered(lambda candidate: candidate.state == "submitted")._mark_superseded()
         super().write({"state": "approved", "approved_plan_id": plan.id})
         return plan.id
 

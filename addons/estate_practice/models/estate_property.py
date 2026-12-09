@@ -1,3 +1,5 @@
+from math import isfinite
+
 # api 提供计算、约束和 onchange 装饰器；fields 定义 ORM 字段。
 from odoo import _, api, fields, models
 # AccessError 用于角色不足；UserError 用于业务流程不能继续。
@@ -69,6 +71,10 @@ class EstateProperty(models.Model):
     accepted_offer_id = fields.Many2one(
         "estate.property.offer", string="成交报价", readonly=True, copy=False, ondelete="restrict",
     )
+    # 买方来自成交报价；customer_id 继续表示原业主，升级保留既有字段语义。
+    buyer_id = fields.Many2one(related="accepted_offer_id.buyer_id", string="成交买方")
+    # 每个报价事务写这一列，使较旧的审核事务可以刷新 PostgreSQL 快照。
+    offer_revision = fields.Integer(default=0, readonly=True, copy=False)
     # 所有切换经服务器动作执行，readonly 也给表单清晰的视觉提示。
     state = fields.Selection(
         [("draft", "草稿"), ("listed", "挂牌"), ("offer_accepted", "已接受报价"),
@@ -87,7 +93,7 @@ class EstateProperty(models.Model):
     offer_count = fields.Integer(string="报价数", compute="_compute_child_counts")
 
     # 禁止通过直接 ORM 写入代替流程动作。
-    _workflow_fields = frozenset({"state", "selling_price", "accepted_offer_id"})
+    _workflow_fields = frozenset({"state", "selling_price", "accepted_offer_id", "buyer_id", "offer_revision"})
     # 数据库约束确保 RPC、导入和代码写入都不能产生负面积或无效价格。
     _sql_constraints = [
         ("estate_expected_price_positive", "CHECK (expected_price > 0)", "请输入正数期望价格。"),
@@ -109,21 +115,42 @@ class EstateProperty(models.Model):
                 raise ValidationError(_("总面积不能小于花园面积。"))
             property_record.living_area = property_record.total_area - garden_area  # 总面积减去已知花园面积。
 
-    @api.depends("offer_ids.price", "offer_ids.state")  # 价格和有效状态变化都会触发重算。
+    @api.depends("offer_ids", "offer_ids.price", "offer_ids.state")
     def _compute_highest_offer(self):
-        for property_record in self:
-            # 草稿未送审，拒绝的报价已失效，两种状态都不计入。
-            active_offers = property_record.offer_ids.filtered(
-                lambda offer: offer.state in ("submitted", "accepted")
-            )
-            property_record.highest_offer = max(active_offers.mapped("price"), default=0.0)  # 无有效报价时以零显示。
+        persisted = self.filtered("id")
+        # 聚合在数据库执行，每套房产只返回一条最高有效报价。
+        highest_by_property = dict(self.env["estate.property.offer"]._read_group(
+            [("property_id", "in", persisted.ids), ("state", "in", ("submitted", "accepted"))],
+            ["property_id"], ["price:max"],
+        )) if persisted else {}
+        for property_record in persisted:
+            property_record.highest_offer = highest_by_property.get(property_record, 0.0)
+        for property_record in self - persisted:
+            # onchange 伪记录的明细还未写入数据库，必须使用表单缓存。
+            active_offers = property_record.offer_ids.filtered(lambda offer: offer.state in ("submitted", "accepted"))
+            property_record.highest_offer = max(active_offers.mapped("price"), default=0.0)
 
-    @api.depends("visit_ids", "offer_ids")  # 增加或移除关联记录时更新计数。
+    @api.depends("visit_ids", "offer_ids")
     def _compute_child_counts(self):
-        for property_record in self:
-            # 数量与智能按钮跳转后的明细范围保持一致。
-            property_record.visit_count = len(property_record.visit_ids)  # 预约计数供智能按钮使用。
-            property_record.offer_count = len(property_record.offer_ids)  # 报价计数供另一个智能按钮使用。
+        persisted = self.filtered("id")
+        visit_counts, offer_counts = ({}, {})
+        if persisted:
+            domain = [("property_id", "in", persisted.ids)]
+            # ORM 先应用当前用户记录规则，再对两类明细各跑一次分组计数。
+            visit_counts = dict(self.env["estate.property.visit"]._read_group(domain, ["property_id"], ["__count"]))
+            offer_counts = dict(self.env["estate.property.offer"]._read_group(domain, ["property_id"], ["__count"]))
+        for property_record in persisted:
+            property_record.visit_count = visit_counts.get(property_record, 0)
+            property_record.offer_count = offer_counts.get(property_record, 0)
+        for property_record in self - persisted:
+            property_record.visit_count = len(property_record.visit_ids)
+            property_record.offer_count = len(property_record.offer_ids)
+
+    @api.constrains("expected_price")
+    def _check_finite_expected_price(self):
+        # PostgreSQL 的正数约束允许非有限值；业务金额还须限制为有限数字。
+        if any(not isfinite(property_record.expected_price) for property_record in self):
+            raise ValidationError(_("期望价格必须是有限数字。"))
 
     @api.onchange("garden")  # 勾选框的临时变化会更新相邻输入项。
     def _onchange_garden(self):
@@ -155,9 +182,11 @@ class EstateProperty(models.Model):
             if agent_id != self.env.uid and not self._is_estate_manager():  # 只有经理能代表别人建立房产。
                 raise AccessError(_("只能创建分配给自己的房产。"))
             # 包括上下文默认值在内，所有新档案都从草稿开始。
-            if values.get("state", "draft") != "draft" or values.get("selling_price") or values.get("accepted_offer_id"):
+            if values.get("state", "draft") != "draft" or any(
+                values.get(field_name) for field_name in ("selling_price", "accepted_offer_id", "buyer_id", "offer_revision")
+            ):
                 raise UserError(_("请先创建草稿，再通过业务按钮变更状态。"))
-            prepared.append(dict(values, state="draft", selling_price=0.0, accepted_offer_id=False))  # 显式封住上下文预填成交信息的入口。
+            prepared.append(dict(values, state="draft", selling_price=0.0, accepted_offer_id=False, offer_revision=0))  # 显式封住上下文预填成交信息的入口。
         return super().create(prepared)  # 让 ORM 统一执行入库、约束和字段重算。
 
     def write(self, values):
@@ -171,7 +200,8 @@ class EstateProperty(models.Model):
 
     @api.ondelete(at_uninstall=False)  # 卸载模块时跳过这项业务删除限制。
     def _unlink_draft_properties(self):
-        # 保留对外挂牌和已成交档案及其关联记录。
+        # 使用和挂牌动作相同的行锁检查可删除状态。
+        self._lock_workflow()
         if any(property_record.state != "draft" for property_record in self):
             raise UserError(_("只能删除草稿房产。"))
 
@@ -188,6 +218,16 @@ class EstateProperty(models.Model):
         # 加锁后读新状态，避免请求使用加锁前缓存的值。
         self.invalidate_recordset(["state", "agent_id", "accepted_offer_id"])
         self.check_access("write")  # 先执行 Odoo 自带的模型权限和记录级检查。
+
+    def _touch_offer_revision(self):
+        # 仅在持有父房产行锁后调用。修改物理行版本，强制旧事务重试整个快照。
+        if self:
+            self.flush_recordset(["offer_revision"])
+            self.env.cr.execute(SQL(
+                "UPDATE %s SET offer_revision = COALESCE(offer_revision, 0) + 1 WHERE id IN %s",
+                SQL.identifier(self._table), tuple(self.ids),
+            ))
+            self.invalidate_recordset(["offer_revision"], flush=False)
 
     def _set_workflow_state(self, expected_state, target_state, **values):
         # 私有的状态写入入口由已通过角色检查的业务方法调用。

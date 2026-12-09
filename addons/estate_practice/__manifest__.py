@@ -2,7 +2,7 @@
     # 模块名称显示在 Apps 中，技术名取自 estate_practice 目录。
     "name": "房产管理 | Estate Management",
     # 提升旧练习模块版本，保留模型及已存在的 XML 外部 ID。
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "summary": "管理房源挂牌、带看、报价及成交",
     "category": "Real Estate",
     "license": "LGPL-3",

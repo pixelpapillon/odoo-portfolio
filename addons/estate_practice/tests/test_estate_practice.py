@@ -1,5 +1,8 @@
 from datetime import datetime, timedelta
 
+from psycopg2.errors import UniqueViolation
+
+from odoo import Command
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -91,6 +94,7 @@ class TestEstatePractice(TransactionCase):
         self.assertEqual(second.state, "rejected")
         self.assertEqual(draft.state, "rejected")
         self.assertEqual(property_record.accepted_offer_id, first)
+        self.assertEqual(property_record.buyer_id, self.buyer)
         self.assertEqual(property_record.selling_price, 510000)
         self.assertEqual(property_record.highest_offer, 510000)
 
@@ -133,3 +137,57 @@ class TestEstatePractice(TransactionCase):
         self.assertEqual(visit.state, "done")
         with self.assertRaises(UserError):
             visit.action_cancel()
+
+    def test_aggregates_follow_state_and_handle_unsaved_form(self):
+        owned = self._make_listed_property(self.agent, "有报价房产")
+        empty = self._make_listed_property(self.other_agent, "无报价房产")
+        cheaper = self._make_offer(self.agent, owned, 500000)
+        rejected = self._make_offer(self.agent, owned, 550000)
+        draft = self._make_offer(self.agent, owned, 650000)
+        (cheaper | rejected).action_submit()
+        rejected.with_user(self.manager).action_reject()
+        draft.unlink()
+        self.visit_model.with_user(self.agent).create({
+            "name": "计数预约", "property_id": owned.id, "start_at": self.visit_start,
+        })
+
+        # 以经理批量查实表，再以经纪人查询单套房产，结果与权限一致。
+        persisted = (owned | empty).with_user(self.manager)
+        persisted._compute_child_counts()
+        persisted._compute_highest_offer()
+        self.assertEqual([(record.visit_count, record.offer_count, record.highest_offer) for record in persisted], [
+            (1, 2, 500000), (0, 0, 0),
+        ])
+        self.assertEqual(owned.offer_count, 2)
+        self.assertEqual(owned.highest_offer, 500000)
+
+        # 未写入数据库的 onchange 记录必须从 ORM 暂存关系计算。
+        temporary = self.property_model.new({"offer_ids": [Command.create({"price": 12, "state": "submitted"})]})
+        self.assertEqual(temporary.offer_count, 1)
+        self.assertEqual(temporary.highest_offer, 12)
+
+    def test_database_uniqueness_rolls_back_independent_write(self):
+        property_record = self._make_listed_property(self.agent, "重复成交数据库回归")
+        first = self._make_offer(self.agent, property_record, 500000)
+        second = self._make_offer(self.agent, property_record, 550000)
+        (first | second).action_submit()
+        first.with_user(self.manager).action_accept()
+        self.env.flush_all()
+
+        # 用独立保存点检查 DDL 不变量；异常后待选记录和价格仍原样保留。
+        with self.assertRaises(UniqueViolation) as caught, self.env.cr.savepoint():
+            self.env.cr.execute("UPDATE estate_property_offer SET state = 'accepted' WHERE id = %s", [second.id])
+        self.assertEqual(caught.exception.diag.constraint_name, "estate_property_offer_one_accepted_idx")
+        self.assertEqual(second.state, "rejected")
+        self.assertEqual(property_record.selling_price, first.price)
+
+    def test_prices_must_be_finite(self):
+        property_record = self._make_listed_property(self.agent, "无效金额数据回归")
+        for raw_value in (float("inf"), float("nan")):
+            with self.subTest(raw_value=raw_value):
+                with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                    property_record.expected_price = raw_value
+                with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                    self._make_offer(self.agent, property_record, raw_value)
+        self.assertEqual(property_record.expected_price, 550000)
+        self.assertFalse(property_record.offer_ids)
