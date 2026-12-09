@@ -61,7 +61,8 @@ class AllocationPlan(models.Model):
         if not isclose(self._move_reserved_units(move), units, rel_tol=0, abs_tol=1e-7) or move.state != "assigned":
             raise UserError(_("Inventory changed during reservation. The execution was rolled back."))
         return {
-            "move_id": move.id, "residual_move_id": residual.id, "reserved_qty": units,
+            "move_id": move.id, "residual_move_id": residual.id,
+            "source_move_number": move.id, "residual_move_number": residual.id, "reserved_qty": units,
             "line_signature": self._native_line_signature(move),
         }
 
@@ -169,6 +170,8 @@ class AllocationStockExecution(models.Model):
         plan = self.plan_id.with_context(self.plan_id._native_context())
         with plan.env.cr.savepoint():
             moves = self.line_ids.move_id.with_env(plan.env)
+            if len(moves) != len(self.line_ids):
+                raise UserError(_("An original delivery move no longer exists. Review this execution manually."))
             plan._lock_native_moves(moves)
             for line in self.line_ids:
                 move = moves.browse(line.move_id.id)
@@ -193,7 +196,9 @@ class AllocationStockExecutionLine(models.Model):
 
     execution_id = fields.Many2one("allocation.stock.execution", required=True, readonly=True, ondelete="cascade", index=True)
     company_id = fields.Many2one(related="execution_id.company_id", store=True, index=True)
-    move_id = fields.Many2one("stock.move", required=True, readonly=True, ondelete="restrict")
-    residual_move_id = fields.Many2one("stock.move", readonly=True, ondelete="restrict")
+    move_id = fields.Many2one("stock.move", readonly=True, ondelete="set null")
+    residual_move_id = fields.Many2one("stock.move", readonly=True, ondelete="set null")
+    source_move_number = fields.Integer(required=True, readonly=True)
+    residual_move_number = fields.Integer(readonly=True)
     reserved_qty = fields.Integer(required=True, readonly=True)
     line_signature = fields.Json(required=True, readonly=True)

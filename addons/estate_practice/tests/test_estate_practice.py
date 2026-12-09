@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from itertools import product
 
 from psycopg2.errors import UniqueViolation
 
@@ -324,3 +325,57 @@ class TestEstatePractice(TransactionCase):
         self.assertFalse(self.env["estate.workflow.request"].search([
             ("property_id", "=", property_record.id), ("request_key", "=", "cancel-rollback"),
         ]))
+
+
+    def test_generated_lifecycle_sequences(self):
+        """Exercise every pair of workflow operations, including invalid and replayed edges."""
+        commands = ("accept_a", "accept_b", "cancel", "sell", "visit_done")
+        paths = [*product(commands, repeat=2), ("accept_a", "sell", "accept_a"), ("accept_a", "sell", "cancel")]
+        for sequence in paths:
+            with self.subTest(sequence=sequence):
+                house = self._make_listed_property(self.agent, "State machine fixture").with_user(self.manager)
+                offers = {
+                    "accept_a": self._make_offer(self.agent, house, 550000).with_user(self.manager),
+                    "accept_b": self._make_offer(self.agent, house, 600000).with_user(self.manager),
+                }
+                for offer in offers.values():
+                    offer.action_submit()
+                visit = self.visit_model.with_user(self.agent).create({
+                    "name": "State machine visit", "property_id": house.id, "start_at": self.visit_start,
+                })
+                state, winner, visit_state = "listed", None, "scheduled"
+                for command in sequence:
+                    if command in offers:
+                        action = offers[command].action_accept
+                        allowed = state == "listed" or (winner == command and state in ("offer_accepted", "sold"))
+                        if state == "listed":
+                            state, winner = "offer_accepted", command
+                    elif command == "cancel":
+                        action = house.action_cancel
+                        allowed = state in ("listed", "cancelled")
+                        if allowed:
+                            state = "cancelled"
+                    elif command == "sell":
+                        action = house.action_mark_sold
+                        allowed = state in ("offer_accepted", "sold")
+                        if allowed:
+                            state = "sold"
+                    else:
+                        action = visit.action_mark_done
+                        allowed = visit_state == "scheduled"
+                        if allowed:
+                            visit_state = "done"
+
+                    if state in ("cancelled", "sold") and visit_state == "scheduled":
+                        visit_state = "cancelled"
+                    if allowed:
+                        self.assertTrue(action())
+                    else:
+                        with self.assertRaises(UserError):
+                            action()
+                    self.assertEqual(house.state, state)
+                    self.assertEqual(visit.state, visit_state)
+                    self.assertEqual(house.accepted_offer_id.id, offers[winner].id if winner else False)
+                    for key, offer in offers.items():
+                        expected = "accepted" if key == winner else "rejected" if winner or state == "cancelled" else "submitted"
+                        self.assertEqual(offer.state, expected)

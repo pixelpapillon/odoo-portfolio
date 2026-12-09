@@ -4,6 +4,8 @@
 
 [缺货分配](#缺货分配工作台) · [房产管理](#房产管理) · [Owl 经纪工作台](#owl-经纪工作台) · [安装与验证](docs/run.md) · [架构审查与机制实验](docs/architecture-review.md)
 
+[English technical overview](README.en.md)
+
 ## 缺货分配工作台
 
 **80 件库存，四张订单需求 160 件。** 两套顺序规则均完整满足 1 单；齐套最大化完整满足 2 单，而且保住最早到期的大单。要完整满足第 3 单，库存至少要有 **105 件**。
@@ -52,8 +54,14 @@
 
 OWL 视频课用 CRM Leads 演示调用模型服务。这里把同一个服务用于岗位授权下的聚合快照和原生清单导航。浏览器共测 12 次刷新/角色，两版的本机完成时间都约 82 ms。 [视频课 ORM Service](https://www.odoo.com/slides/slide/orm-service-9331) · [Dashboard 教程](https://www.odoo.com/documentation/18.0/developer/tutorials/discover_js_framework/02_build_a_dashboard.html) · [指标口径与性能复现](docs/owl-analysis.md) · [Owl 源码](addons/estate_desk/static/src)
 
+## 事务、证据与原生库存
+
+- 房产的接受、成交和取消支持请求回执。成交关闭待带看，取消同时关闭待带看与待处理报价，历史继续可查。两事务竞争和异常旧库已纳入 CI。 [生命周期与迁移](docs/estate-lifecycle.md)
+- 缺货方案保存规范化输入、策略、结果和 SHA-256 摘要，可用独立实现验算。库存试算显示哪些订单多分、少分或失去齐套。 [证书与增量试算](docs/stock-analysis.md)
+- 可选原生库存模块从 Sales 交货导入需求。执行时通过 Odoo 原生移动拆分并预留，释放时核对实际移动行。 [安装与事务边界](docs/native-inventory.md)
+
 ## 运行与验证
 
-[容器启动、演示账号和验证命令](docs/run.md) · [CI 安装、历史库升级、HOOT 与 Chrome](https://github.com/pixelpapillon/odoo-portfolio/actions) · [20 条机制路线及取舍](docs/architecture-review.md)
+[容器启动、演示账号和验证命令](docs/run.md) · [CI 安装、历史库升级、HOOT 与 Chrome](https://github.com/pixelpapillon/odoo-portfolio/actions) · [20 条机制路线及取舍](docs/architecture-review.md) · [浏览器延迟与内存](docs/performance.md)
 
 项目采用 [LGPL-3.0](LICENSE)。[GPL-3.0 原文](LICENSES/GPL-3.0.txt)

@@ -1,6 +1,7 @@
 """Verify public demo flows in Chrome after a database upgrade."""
 
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -43,7 +44,8 @@ def check_estate(browser):
     manager.goto(url)
     desk = manager.locator(".o_estate_desk")
     expect(desk).to_be_visible()
-    expect(desk.locator('[data-queue="offer"] .o_estate_desk_queue_count')).to_have_text("1")
+    # The main-company ambiguous fixture stays pending for review alongside the standard demo.
+    expect(desk.locator('[data-queue="offer"] .o_estate_desk_queue_count')).to_have_text("2")
     expect(desk.get_by_text("海棠公寓 A · 明日带看", exact=True)).to_be_visible()
 
     # 模拟传输中断，保留工作台最后一次成功读到的队列。
@@ -57,12 +59,12 @@ def check_estate(browser):
     manager.route(routes, abort_data)
     desk.get_by_role("button", name="Refresh", exact=True).click()
     expect(desk.get_by_role("button", name="Retry", exact=True)).to_be_visible()
-    expect(desk.locator('[data-queue="offer"] .o_estate_desk_queue_count')).to_have_text("1")
+    expect(desk.locator('[data-queue="offer"] .o_estate_desk_queue_count')).to_have_text("2")
     manager.unroute(routes, abort_data)
     desk.get_by_role("button", name="Retry", exact=True).click()
     expect(desk.get_by_role("alert")).to_have_count(0)
     desk.locator('[data-queue="offer"]').click()
-    expect(manager.locator(".o_data_row")).to_have_count(1)
+    expect(manager.locator(".o_data_row")).to_have_count(2)
     manager.locator(".o_data_row").filter(has_text="海棠公寓 A").click()
     accept = manager.get_by_role("button", name="Accept Offer", exact=True)
     expect(accept).to_be_visible()
@@ -125,6 +127,13 @@ def check_allocation(browser):
     expect(planner.get_by_text("SO-T-C", exact=True).first).to_be_visible()
     planner.locator('button[data-strategy="complete"]').click()
     expect(planner.locator("[data-completion-proof]")).to_be_visible()
+    scenario = planner.locator("[data-supply-scenario]")
+    scenario.locator("summary").click()
+    scenario.locator("[data-supply-qty]").fill("79")
+    scenario.get_by_role("button", name="Run scenario", exact=True).click()
+    expect(scenario.locator("[data-supply-impact]")).to_have_text(
+        re.compile(r"SO-T-A.*SO-T-B", re.S), timeout=10000,
+    )
     planner.get_by_role("button", name="SO-T-B", exact=True).click()
     counterfactual = planner.locator("[data-order-counterfactual]")
     expect(counterfactual).to_contain_text("65")

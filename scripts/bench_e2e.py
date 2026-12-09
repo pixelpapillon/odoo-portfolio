@@ -110,10 +110,9 @@ def login_and_open(browser, options, case, password):
 
 
 def open_case(page, options, case):
-    page.goto(f"{options.base_url}/odoo/action-{case['action']}")
+    page.goto(f"{options.base_url}/odoo/action-{case['action']}", wait_until="domcontentloaded")
     expect(page.locator(case["root"])).to_be_visible()
     expect(page.locator(case["trigger"])).to_be_enabled()
-    page.wait_for_load_state("networkidle")
 
 
 def measure(page, case):

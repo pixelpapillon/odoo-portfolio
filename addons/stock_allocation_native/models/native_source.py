@@ -145,7 +145,7 @@ class AllocationBatch(models.Model):
 class AllocationDemand(models.Model):
     _inherit = "allocation.demand"
 
-    native_move_id = fields.Many2one("stock.move", check_company=True, readonly=True, ondelete="restrict", copy=False)
+    native_move_id = fields.Many2one("stock.move", check_company=True, readonly=True, ondelete="set null", copy=False)
 
     @api.model_create_multi
     def create(self, vals_list):

@@ -1,0 +1,58 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo 18.0\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: stock_allocation_native
+#: model:ir.actions.act_window,name:stock_allocation_native.action_native_import
+#: model:ir.ui.menu,name:stock_allocation_native.menu_native_import
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_import
+msgid "Import Sales Deliveries"
+msgstr "导入销售交货"
+
+#. module: stock_allocation_native
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_import
+msgid "Import Batch"
+msgstr "导入批次"
+
+#. module: stock_allocation_native
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_import
+msgid "Discard"
+msgstr "取消"
+
+#. module: stock_allocation_native
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_plan
+msgid "Reserve in Inventory"
+msgstr "在库存中预留"
+
+#. module: stock_allocation_native
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_plan
+msgid "Reserve these quantities on the linked sales deliveries?"
+msgstr "要对关联的销售交货预留这些数量吗？"
+
+#. module: stock_allocation_native
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_execution
+msgid "Inventory Execution"
+msgstr "库存执行"
+
+#. module: stock_allocation_native
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_execution
+msgid "Release Reservations"
+msgstr "释放预留"
+
+#. module: stock_allocation_native
+#: model_terms:ir.ui.view,arch_db:stock_allocation_native.view_native_execution
+msgid "Release these reservations? Any split demand remains on the original delivery."
+msgstr "要释放这批预留吗？已拆分的需求仍保留在原交货上。"
+
+#. module: stock_allocation_native
+#: model:ir.model.fields.selection,name:stock_allocation_native.selection__allocation_stock_execution__status__reserved
+msgid "Reserved"
+msgstr "已预留"
+
+#. module: stock_allocation_native
+#: model:ir.model.fields.selection,name:stock_allocation_native.selection__allocation_stock_execution__status__released
+msgid "Released"
+msgstr "已释放"

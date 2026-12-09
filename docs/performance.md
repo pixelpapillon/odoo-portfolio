@@ -20,6 +20,18 @@ Chrome's `performance.memory.usedJSHeapSize` returned approximately 23.8 MB, 40.
 
 For higher assurance, repeat across a realistically sized stock batch, deployed infrastructure and expected users. The artificial latency setting is a DevTools request emulation with throughput left uncapped. No production traces or distribution-wide response budgets are collected by this benchmark. [Odoo 18 performance guide](https://www.odoo.com/documentation/18.0/developer/reference/backend/performance.html)
 
+## Hardening build follow-up
+
+A second local run against the migrated hardening database captured 16 samples per interaction after four warmups. The same read-only fixture workflow was used, with company scope and additional historical entries present. This is a release check on body size, request count and observed latency. It is unsuitable as a controlled improvement claim because the database, metadata and caches changed.
+
+| Interaction | Median / P95 | Median requests | Median encoded body | Median observed JS heap |
+| --- | ---: | ---: | ---: | ---: |
+| Estate Desk refresh | 79.75 / 81.10 ms | 1 | 930 B | 23.81 MB |
+| Estate Desk → native list | 80.30 / 113.70 ms | 3 | 8,661 B | 46.49 MB |
+| Allocation preview refresh | 79.95 / 81.30 ms | 1 | 2,049 B | 26.00 MB |
+
+The release CI also records a small browser profiling run as a raw JSON artifact. For externally facing decisions, use the time and heap definitions above and repeat the workload with production-shaped roles and records.
+
 ## Reproduce
 
 Start an independently seeded portfolio demo using the [installation instructions](run.md). The script uses regular demo credentials and performs read-only navigation and previews. It leaves quotations, plans and approval states as they were.
